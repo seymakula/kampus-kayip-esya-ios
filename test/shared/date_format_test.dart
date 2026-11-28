@@ -26,4 +26,21 @@ void main() {
     expect(formatDateTime(DateTime(2026, 10, 30, 9, 5)), '30 Eki 2026, 09:05');
     expect(formatDateTime(DateTime(2026, 1, 2, 23, 59)), '2 Oca 2026, 23:59');
   });
+
+  group('olay tarihi (takvim günü)', () {
+    String ev(DateTime d) => formatEventRelative(d, now: now);
+
+    test("API'nin UTC gece yarısı günü yerel saatle kaymaz", () {
+      final apiDay = DateTime.utc(2026, 10, 30);
+      expect(formatDate(apiDay), '30 Eki 2026');
+      expect(ev(apiDay), 'Bugün');
+      expect(ev(DateTime.utc(2026, 10, 29)), 'Dün');
+    });
+
+    test('gün, hafta ve daha eski', () {
+      expect(ev(DateTime(2026, 10, 27)), '3 gün önce');
+      expect(ev(DateTime(2026, 10, 12)), '12 Eki');
+      expect(ev(DateTime(2025, 8, 3)), '3 Ağu 2025');
+    });
+  });
 }

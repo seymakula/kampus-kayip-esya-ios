@@ -44,3 +44,28 @@ String formatRelative(DateTime date, {DateTime? now}) {
   final dayMonth = '${local.day} ${_months[local.month - 1]}';
   return local.year == current.year ? dayMonth : '$dayMonth ${local.year}';
 }
+
+/// Olay tarihi (kaybolma / bulunma) bir takvim günüdür; web saat tutmaz ve
+/// API `2026-11-29T00:00:00Z` döndürür. Gün, UTC değerse UTC bileşenlerinden
+/// okunur; böylece saat dilimi farkı günü kaydırmaz.
+DateTime eventDay(DateTime date) => DateTime(date.year, date.month, date.day);
+
+/// "29 Kas 2026".
+String formatDate(DateTime date) {
+  final d = eventDay(date);
+  return '${d.day} ${_months[d.month - 1]} ${d.year}';
+}
+
+/// Olay tarihinin göreli hali: "Bugün", "Dün", "3 gün önce"; bir haftadan
+/// eskiyse "12 Eki" (başka yılsa "12 Eki 2025"). [now] testler için verilebilir.
+String formatEventRelative(DateTime date, {DateTime? now}) {
+  final day = eventDay(date);
+  final current = (now ?? DateTime.now()).toLocal();
+  final today = DateTime(current.year, current.month, current.day);
+  final days = today.difference(day).inDays;
+  if (days <= 0) return 'Bugün';
+  if (days == 1) return 'Dün';
+  if (days < 7) return '$days gün önce';
+  final dayMonth = '${day.day} ${_months[day.month - 1]}';
+  return day.year == today.year ? dayMonth : '$dayMonth ${day.year}';
+}

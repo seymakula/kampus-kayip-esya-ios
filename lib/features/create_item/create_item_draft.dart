@@ -109,9 +109,13 @@ abstract final class DraftRules {
     return null;
   }
 
+  /// Gün karşılaştırılır (web de saati tutmaz).
   static String? eventDate(DateTime? value, DateTime now) {
     if (value == null) return 'Olay tarihini seçin.';
-    if (value.isAfter(now)) return 'Olay tarihi bugünden sonra olamaz.';
+    final day = DateTime(value.year, value.month, value.day);
+    if (day.isAfter(DateTime(now.year, now.month, now.day))) {
+      return 'Olay tarihi bugünden sonra olamaz.';
+    }
     return null;
   }
 
