@@ -16,8 +16,13 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Claim {
 
- int get id; int get itemId; String get itemTitle; ClaimKind get kind; ClaimStatus get status; int get claimantId;/// Gizlilik için kısaltılmış ad ("Ad S.").
- String get claimantName; String? get answer; DateTime get createdAt;
+ int get id; ClaimStatus get status; int get itemId; String get itemTitle; ItemStatus get itemStatus; String? get itemCoverPhotoUrl; String? get verificationQuestion;/// Doğrulama sorusunun cevabı: yalnızca talep eden, ilan sahibi ve
+/// görevli görür.
+ String get verificationAnswer;/// Talep edenin isteğe bağlı notu.
+ String? get message;/// "Ad S."
+ String get claimantName;/// Talebi bakan kişi mi gönderdi (Taleplerim).
+ bool get isMine;/// Bakan kişi bu talebe karar verebilir mi (Gelen talepler).
+ bool get canDecide; DateTime get createdAt; DateTime? get decidedAt;
 /// Create a copy of Claim
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -31,20 +36,20 @@ $ClaimCopyWith<Claim> get copyWith => _$ClaimCopyWithImpl<Claim>(this as Claim, 
 @override
 bool operator ==(Object other) {
   final _this = this as Claim;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Claim&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.itemId, _this.itemId) || other.itemId == _this.itemId)&&(identical(other.itemTitle, _this.itemTitle) || other.itemTitle == _this.itemTitle)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.claimantId, _this.claimantId) || other.claimantId == _this.claimantId)&&(identical(other.claimantName, _this.claimantName) || other.claimantName == _this.claimantName)&&(identical(other.answer, _this.answer) || other.answer == _this.answer)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Claim&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.itemId, _this.itemId) || other.itemId == _this.itemId)&&(identical(other.itemTitle, _this.itemTitle) || other.itemTitle == _this.itemTitle)&&(identical(other.itemStatus, _this.itemStatus) || other.itemStatus == _this.itemStatus)&&(identical(other.itemCoverPhotoUrl, _this.itemCoverPhotoUrl) || other.itemCoverPhotoUrl == _this.itemCoverPhotoUrl)&&(identical(other.verificationQuestion, _this.verificationQuestion) || other.verificationQuestion == _this.verificationQuestion)&&(identical(other.verificationAnswer, _this.verificationAnswer) || other.verificationAnswer == _this.verificationAnswer)&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.claimantName, _this.claimantName) || other.claimantName == _this.claimantName)&&(identical(other.isMine, _this.isMine) || other.isMine == _this.isMine)&&(identical(other.canDecide, _this.canDecide) || other.canDecide == _this.canDecide)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.decidedAt, _this.decidedAt) || other.decidedAt == _this.decidedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Claim;
-  return Object.hash(runtimeType,_this.id,_this.itemId,_this.itemTitle,_this.kind,_this.status,_this.claimantId,_this.claimantName,_this.answer,_this.createdAt);
+  return Object.hash(runtimeType,_this.id,_this.status,_this.itemId,_this.itemTitle,_this.itemStatus,_this.itemCoverPhotoUrl,_this.verificationQuestion,_this.verificationAnswer,_this.message,_this.claimantName,_this.isMine,_this.canDecide,_this.createdAt,_this.decidedAt);
 }
 
 @override
 String toString() {
   final _this = this as Claim;
-  return 'Claim(id: ${_this.id}, itemId: ${_this.itemId}, itemTitle: ${_this.itemTitle}, kind: ${_this.kind}, status: ${_this.status}, claimantId: ${_this.claimantId}, claimantName: ${_this.claimantName}, answer: ${_this.answer}, createdAt: ${_this.createdAt})';
+  return 'Claim(id: ${_this.id}, status: ${_this.status}, itemId: ${_this.itemId}, itemTitle: ${_this.itemTitle}, itemStatus: ${_this.itemStatus}, itemCoverPhotoUrl: ${_this.itemCoverPhotoUrl}, verificationQuestion: ${_this.verificationQuestion}, verificationAnswer: ${_this.verificationAnswer}, message: ${_this.message}, claimantName: ${_this.claimantName}, isMine: ${_this.isMine}, canDecide: ${_this.canDecide}, createdAt: ${_this.createdAt}, decidedAt: ${_this.decidedAt})';
 }
 
 
@@ -55,7 +60,7 @@ abstract mixin class $ClaimCopyWith<$Res>  {
   factory $ClaimCopyWith(Claim value, $Res Function(Claim) _then) = _$ClaimCopyWithImpl;
 @useResult
 $Res call({
- int id, int itemId, String itemTitle, ClaimKind kind, ClaimStatus status, int claimantId, String claimantName, String? answer, DateTime createdAt
+ int id, ClaimStatus status, int itemId, String itemTitle, ItemStatus itemStatus, String? itemCoverPhotoUrl, String? verificationQuestion, String verificationAnswer, String? message, String claimantName, bool isMine, bool canDecide, DateTime createdAt, DateTime? decidedAt
 });
 
 
@@ -72,18 +77,23 @@ class _$ClaimCopyWithImpl<$Res>
 
 /// Create a copy of Claim
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? itemId = null,Object? itemTitle = null,Object? kind = null,Object? status = null,Object? claimantId = null,Object? claimantName = null,Object? answer = freezed,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? status = null,Object? itemId = null,Object? itemTitle = null,Object? itemStatus = null,Object? itemCoverPhotoUrl = freezed,Object? verificationQuestion = freezed,Object? verificationAnswer = null,Object? message = freezed,Object? claimantName = null,Object? isMine = null,Object? canDecide = null,Object? createdAt = null,Object? decidedAt = freezed,}) {
   return _then(Claim(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,itemId: null == itemId ? _self.itemId : itemId // ignore: cast_nullable_to_non_nullable
+as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as ClaimStatus,itemId: null == itemId ? _self.itemId : itemId // ignore: cast_nullable_to_non_nullable
 as int,itemTitle: null == itemTitle ? _self.itemTitle : itemTitle // ignore: cast_nullable_to_non_nullable
-as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
-as ClaimKind,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as ClaimStatus,claimantId: null == claimantId ? _self.claimantId : claimantId // ignore: cast_nullable_to_non_nullable
-as int,claimantName: null == claimantName ? _self.claimantName : claimantName // ignore: cast_nullable_to_non_nullable
-as String,answer: freezed == answer ? _self.answer : answer // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as String,itemStatus: null == itemStatus ? _self.itemStatus : itemStatus // ignore: cast_nullable_to_non_nullable
+as ItemStatus,itemCoverPhotoUrl: freezed == itemCoverPhotoUrl ? _self.itemCoverPhotoUrl : itemCoverPhotoUrl // ignore: cast_nullable_to_non_nullable
+as String?,verificationQuestion: freezed == verificationQuestion ? _self.verificationQuestion : verificationQuestion // ignore: cast_nullable_to_non_nullable
+as String?,verificationAnswer: null == verificationAnswer ? _self.verificationAnswer : verificationAnswer // ignore: cast_nullable_to_non_nullable
+as String,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String?,claimantName: null == claimantName ? _self.claimantName : claimantName // ignore: cast_nullable_to_non_nullable
+as String,isMine: null == isMine ? _self.isMine : isMine // ignore: cast_nullable_to_non_nullable
+as bool,canDecide: null == canDecide ? _self.canDecide : canDecide // ignore: cast_nullable_to_non_nullable
+as bool,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime,decidedAt: freezed == decidedAt ? _self.decidedAt : decidedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -168,10 +178,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int itemId,  String itemTitle,  ClaimKind kind,  ClaimStatus status,  int claimantId,  String claimantName,  String? answer,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  ClaimStatus status,  int itemId,  String itemTitle,  ItemStatus itemStatus,  String? itemCoverPhotoUrl,  String? verificationQuestion,  String verificationAnswer,  String? message,  String claimantName,  bool isMine,  bool canDecide,  DateTime createdAt,  DateTime? decidedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Claim() when $default != null:
-return $default(_that.id,_that.itemId,_that.itemTitle,_that.kind,_that.status,_that.claimantId,_that.claimantName,_that.answer,_that.createdAt);case _:
+return $default(_that.id,_that.status,_that.itemId,_that.itemTitle,_that.itemStatus,_that.itemCoverPhotoUrl,_that.verificationQuestion,_that.verificationAnswer,_that.message,_that.claimantName,_that.isMine,_that.canDecide,_that.createdAt,_that.decidedAt);case _:
   return orElse();
 
 }
@@ -189,10 +199,10 @@ return $default(_that.id,_that.itemId,_that.itemTitle,_that.kind,_that.status,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int itemId,  String itemTitle,  ClaimKind kind,  ClaimStatus status,  int claimantId,  String claimantName,  String? answer,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  ClaimStatus status,  int itemId,  String itemTitle,  ItemStatus itemStatus,  String? itemCoverPhotoUrl,  String? verificationQuestion,  String verificationAnswer,  String? message,  String claimantName,  bool isMine,  bool canDecide,  DateTime createdAt,  DateTime? decidedAt)  $default,) {final _that = this;
 switch (_that) {
 case _Claim():
-return $default(_that.id,_that.itemId,_that.itemTitle,_that.kind,_that.status,_that.claimantId,_that.claimantName,_that.answer,_that.createdAt);case _:
+return $default(_that.id,_that.status,_that.itemId,_that.itemTitle,_that.itemStatus,_that.itemCoverPhotoUrl,_that.verificationQuestion,_that.verificationAnswer,_that.message,_that.claimantName,_that.isMine,_that.canDecide,_that.createdAt,_that.decidedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -209,10 +219,10 @@ return $default(_that.id,_that.itemId,_that.itemTitle,_that.kind,_that.status,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int itemId,  String itemTitle,  ClaimKind kind,  ClaimStatus status,  int claimantId,  String claimantName,  String? answer,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  ClaimStatus status,  int itemId,  String itemTitle,  ItemStatus itemStatus,  String? itemCoverPhotoUrl,  String? verificationQuestion,  String verificationAnswer,  String? message,  String claimantName,  bool isMine,  bool canDecide,  DateTime createdAt,  DateTime? decidedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Claim() when $default != null:
-return $default(_that.id,_that.itemId,_that.itemTitle,_that.kind,_that.status,_that.claimantId,_that.claimantName,_that.answer,_that.createdAt);case _:
+return $default(_that.id,_that.status,_that.itemId,_that.itemTitle,_that.itemStatus,_that.itemCoverPhotoUrl,_that.verificationQuestion,_that.verificationAnswer,_that.message,_that.claimantName,_that.isMine,_that.canDecide,_that.createdAt,_that.decidedAt);case _:
   return null;
 
 }
@@ -224,19 +234,29 @@ return $default(_that.id,_that.itemId,_that.itemTitle,_that.kind,_that.status,_t
 @JsonSerializable()
 
 class _Claim implements Claim {
-  const _Claim({required this.id, required this.itemId, required this.itemTitle, required this.kind, required this.status, required this.claimantId, required this.claimantName, this.answer, required this.createdAt});
+  const _Claim({required this.id, required this.status, required this.itemId, required this.itemTitle, required this.itemStatus, this.itemCoverPhotoUrl, this.verificationQuestion, this.verificationAnswer = '', this.message, required this.claimantName, this.isMine = false, this.canDecide = false, required this.createdAt, this.decidedAt});
   factory _Claim.fromJson(Map<String, dynamic> json) => _$ClaimFromJson(json);
 
 @override final  int id;
+@override final  ClaimStatus status;
 @override final  int itemId;
 @override final  String itemTitle;
-@override final  ClaimKind kind;
-@override final  ClaimStatus status;
-@override final  int claimantId;
-/// Gizlilik için kısaltılmış ad ("Ad S.").
+@override final  ItemStatus itemStatus;
+@override final  String? itemCoverPhotoUrl;
+@override final  String? verificationQuestion;
+/// Doğrulama sorusunun cevabı: yalnızca talep eden, ilan sahibi ve
+/// görevli görür.
+@override@JsonKey() final  String verificationAnswer;
+/// Talep edenin isteğe bağlı notu.
+@override final  String? message;
+/// "Ad S."
 @override final  String claimantName;
-@override final  String? answer;
+/// Talebi bakan kişi mi gönderdi (Taleplerim).
+@override@JsonKey() final  bool isMine;
+/// Bakan kişi bu talebe karar verebilir mi (Gelen talepler).
+@override@JsonKey() final  bool canDecide;
 @override final  DateTime createdAt;
+@override final  DateTime? decidedAt;
 
 /// Create a copy of Claim
 /// with the given fields replaced by the non-null parameter values.
@@ -251,18 +271,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Claim&&(identical(other.id, id) || other.id == id)&&(identical(other.itemId, itemId) || other.itemId == itemId)&&(identical(other.itemTitle, itemTitle) || other.itemTitle == itemTitle)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.status, status) || other.status == status)&&(identical(other.claimantId, claimantId) || other.claimantId == claimantId)&&(identical(other.claimantName, claimantName) || other.claimantName == claimantName)&&(identical(other.answer, answer) || other.answer == answer)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Claim&&(identical(other.id, id) || other.id == id)&&(identical(other.status, status) || other.status == status)&&(identical(other.itemId, itemId) || other.itemId == itemId)&&(identical(other.itemTitle, itemTitle) || other.itemTitle == itemTitle)&&(identical(other.itemStatus, itemStatus) || other.itemStatus == itemStatus)&&(identical(other.itemCoverPhotoUrl, itemCoverPhotoUrl) || other.itemCoverPhotoUrl == itemCoverPhotoUrl)&&(identical(other.verificationQuestion, verificationQuestion) || other.verificationQuestion == verificationQuestion)&&(identical(other.verificationAnswer, verificationAnswer) || other.verificationAnswer == verificationAnswer)&&(identical(other.message, message) || other.message == message)&&(identical(other.claimantName, claimantName) || other.claimantName == claimantName)&&(identical(other.isMine, isMine) || other.isMine == isMine)&&(identical(other.canDecide, canDecide) || other.canDecide == canDecide)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.decidedAt, decidedAt) || other.decidedAt == decidedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,itemId,itemTitle,kind,status,claimantId,claimantName,answer,createdAt);
+    return Object.hash(runtimeType,id,status,itemId,itemTitle,itemStatus,itemCoverPhotoUrl,verificationQuestion,verificationAnswer,message,claimantName,isMine,canDecide,createdAt,decidedAt);
 }
 
 @override
 String toString() {
-    return 'Claim(id: $id, itemId: $itemId, itemTitle: $itemTitle, kind: $kind, status: $status, claimantId: $claimantId, claimantName: $claimantName, answer: $answer, createdAt: $createdAt)';
+    return 'Claim(id: $id, status: $status, itemId: $itemId, itemTitle: $itemTitle, itemStatus: $itemStatus, itemCoverPhotoUrl: $itemCoverPhotoUrl, verificationQuestion: $verificationQuestion, verificationAnswer: $verificationAnswer, message: $message, claimantName: $claimantName, isMine: $isMine, canDecide: $canDecide, createdAt: $createdAt, decidedAt: $decidedAt)';
 }
 
 
@@ -273,7 +293,7 @@ abstract mixin class _$ClaimCopyWith<$Res> implements $ClaimCopyWith<$Res> {
   factory _$ClaimCopyWith(_Claim value, $Res Function(_Claim) _then) = __$ClaimCopyWithImpl;
 @override @useResult
 $Res call({
- int id, int itemId, String itemTitle, ClaimKind kind, ClaimStatus status, int claimantId, String claimantName, String? answer, DateTime createdAt
+ int id, ClaimStatus status, int itemId, String itemTitle, ItemStatus itemStatus, String? itemCoverPhotoUrl, String? verificationQuestion, String verificationAnswer, String? message, String claimantName, bool isMine, bool canDecide, DateTime createdAt, DateTime? decidedAt
 });
 
 
@@ -290,18 +310,23 @@ class __$ClaimCopyWithImpl<$Res>
 
 /// Create a copy of Claim
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? itemId = null,Object? itemTitle = null,Object? kind = null,Object? status = null,Object? claimantId = null,Object? claimantName = null,Object? answer = freezed,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? status = null,Object? itemId = null,Object? itemTitle = null,Object? itemStatus = null,Object? itemCoverPhotoUrl = freezed,Object? verificationQuestion = freezed,Object? verificationAnswer = null,Object? message = freezed,Object? claimantName = null,Object? isMine = null,Object? canDecide = null,Object? createdAt = null,Object? decidedAt = freezed,}) {
   return _then(_Claim(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,itemId: null == itemId ? _self.itemId : itemId // ignore: cast_nullable_to_non_nullable
+as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as ClaimStatus,itemId: null == itemId ? _self.itemId : itemId // ignore: cast_nullable_to_non_nullable
 as int,itemTitle: null == itemTitle ? _self.itemTitle : itemTitle // ignore: cast_nullable_to_non_nullable
-as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
-as ClaimKind,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as ClaimStatus,claimantId: null == claimantId ? _self.claimantId : claimantId // ignore: cast_nullable_to_non_nullable
-as int,claimantName: null == claimantName ? _self.claimantName : claimantName // ignore: cast_nullable_to_non_nullable
-as String,answer: freezed == answer ? _self.answer : answer // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as String,itemStatus: null == itemStatus ? _self.itemStatus : itemStatus // ignore: cast_nullable_to_non_nullable
+as ItemStatus,itemCoverPhotoUrl: freezed == itemCoverPhotoUrl ? _self.itemCoverPhotoUrl : itemCoverPhotoUrl // ignore: cast_nullable_to_non_nullable
+as String?,verificationQuestion: freezed == verificationQuestion ? _self.verificationQuestion : verificationQuestion // ignore: cast_nullable_to_non_nullable
+as String?,verificationAnswer: null == verificationAnswer ? _self.verificationAnswer : verificationAnswer // ignore: cast_nullable_to_non_nullable
+as String,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String?,claimantName: null == claimantName ? _self.claimantName : claimantName // ignore: cast_nullable_to_non_nullable
+as String,isMine: null == isMine ? _self.isMine : isMine // ignore: cast_nullable_to_non_nullable
+as bool,canDecide: null == canDecide ? _self.canDecide : canDecide // ignore: cast_nullable_to_non_nullable
+as bool,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime,decidedAt: freezed == decidedAt ? _self.decidedAt : decidedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 

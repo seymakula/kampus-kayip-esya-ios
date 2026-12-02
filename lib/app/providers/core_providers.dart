@@ -6,10 +6,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/api/api_client.dart';
 import '../../data/api/auth_interceptor.dart';
 import '../../data/repositories/api_auth_repository.dart';
+import '../../data/repositories/api_claim_repository.dart';
 import '../../data/repositories/api_item_repository.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/claim_repository.dart';
 import '../../data/repositories/item_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
+import '../../data/repositories/mock_claim_repository.dart';
 import '../../data/repositories/mock_item_repository.dart';
 import '../config.dart';
 import 'auth_provider.dart';
@@ -73,6 +76,12 @@ final itemRepositoryProvider = Provider<ItemRepository>(
   (ref) => useMockData
       ? MockItemRepository()
       : ApiItemRepository(ref.watch(apiClientProvider)),
+);
+
+final claimRepositoryProvider = Provider<ClaimRepository>(
+  (ref) => useMockData
+      ? MockClaimRepository()
+      : ApiClaimRepository(ref.watch(apiClientProvider)),
 );
 
 /// Varsayılan: ortak Web API. `--dart-define=USE_MOCK=true` ile örnek veri.

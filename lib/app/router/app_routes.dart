@@ -15,6 +15,9 @@ abstract final class AppRoutes {
   static const settings = '/settings';
 
   static const notifications = '/notifications';
+
+  /// Gönderilen talepler ("Bu benim" sonrası "Taleplerim").
+  static const myClaims = '/claims/mine';
   static const itemDetailPattern = '/items/:id';
   static String itemDetail(int id) => '/items/$id';
   static String itemPhotos(int id, {int index = 0}) =>

@@ -100,7 +100,7 @@ void main() {
     );
   });
 
-  testWidgets('kayıp ilanında "Ben buldum", doğrulama notu yok', (
+  testWidgets('kayıp ilanında "Ben buldum" pasif (web\'de de yakında)', (
     tester,
   ) async {
     final item = _mock(2); // kayıp anahtar
@@ -108,11 +108,11 @@ void main() {
 
     expect(_inDetail(find.text('Kaybolduğu yer')), findsOneWidget);
     expect(_inDetail(find.textContaining('doğrulama')), findsNothing);
-    expect(find.widgetWithText(FilledButton, 'Ben buldum'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(FilledButton, 'Ben buldum'));
-    await tester.pump();
-    expect(find.textContaining('yakında'), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Ben buldum'),
+    );
+    expect(button.onPressed, isNull);
+    expect(find.textContaining('Yakında'), findsOneWidget);
   });
 
   testWidgets('teslim edilmiş ilanda durum yazar, talep düğmesi yok', (

@@ -58,6 +58,11 @@ abstract class ItemRepository {
   /// `POST /api/items`; açılan ilanı (Onay bekliyor) döndürür.
   Future<Item> createItem(NewItem item);
 
+  /// Benzer ilanlar (eşleşmeler şeridi): aynı kategoride, karşı türde
+  /// (Kayıp ↔ Bulundu), yayındaki ilanlar; en yakın olay tarihi önce.
+  /// `GET /api/items/{id}/matches`. Benzer ilan yoksa boş liste.
+  Future<List<Item>> getMatches(Item item);
+
   /// `POST /api/items/{id}/photos` (multipart, alan adı `files`, en fazla 5).
   /// Fotoğraflar önce sıkıştırılır (uzun kenar 1280, JPEG 75, EXIF silinir).
   /// [onProgress] 0–1: ilk %20 sıkıştırma, kalanı gönderim.
@@ -66,4 +71,42 @@ abstract class ItemRepository {
     List<String> filePaths, {
     void Function(double progress)? onProgress,
   });
+}
+
+/// Eşleşme kuralı (web `GetMatchesAsync` ile aynı): aynı kategori, karşı
+/// tür, yayında, olay tarihi ±30 gün; en yakın tarih, sonra aynı bina önce;
+/// en fazla [take]. Mock veri ve uç gelmeden önceki geçici yol kullanır.
+List<Item> rankMatches(Item item, Iterable<Item> candidates, {int take = 10}) {
+  int dayGap(Item other) =>
+      DateTime(other.eventDate.year, other.eventDate.month, other.eventDate.day)
+          .difference(
+            DateTime(
+              item.eventDate.year,
+              item.eventDate.month,
+              item.eventDate.day,
+            ),
+          )
+          .inDays
+          .abs();
+
+  final matches =
+      candidates
+          .where(
+            (c) =>
+                c.id != item.id &&
+                c.status == ItemStatus.published &&
+                c.type != item.type &&
+                c.category.id == item.category.id &&
+                dayGap(c) <= 30,
+          )
+          .toList()
+        ..sort((a, b) {
+          final byDate = dayGap(a).compareTo(dayGap(b));
+          if (byDate != 0) return byDate;
+          final aSame = a.location.id == item.location.id ? 0 : 1;
+          final bSame = b.location.id == item.location.id ? 0 : 1;
+          if (aSame != bSame) return aSame.compareTo(bSame);
+          return b.createdAt.compareTo(a.createdAt);
+        });
+  return matches.take(take).toList();
 }

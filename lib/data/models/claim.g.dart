@@ -8,35 +8,51 @@ part of 'claim.dart';
 
 _Claim _$ClaimFromJson(Map<String, dynamic> json) => _Claim(
   id: (json['id'] as num).toInt(),
+  status: $enumDecode(_$ClaimStatusEnumMap, json['status']),
   itemId: (json['itemId'] as num).toInt(),
   itemTitle: json['itemTitle'] as String,
-  kind: $enumDecode(_$ClaimKindEnumMap, json['kind']),
-  status: $enumDecode(_$ClaimStatusEnumMap, json['status']),
-  claimantId: (json['claimantId'] as num).toInt(),
+  itemStatus: $enumDecode(_$ItemStatusEnumMap, json['itemStatus']),
+  itemCoverPhotoUrl: json['itemCoverPhotoUrl'] as String?,
+  verificationQuestion: json['verificationQuestion'] as String?,
+  verificationAnswer: json['verificationAnswer'] as String? ?? '',
+  message: json['message'] as String?,
   claimantName: json['claimantName'] as String,
-  answer: json['answer'] as String?,
+  isMine: json['isMine'] as bool? ?? false,
+  canDecide: json['canDecide'] as bool? ?? false,
   createdAt: DateTime.parse(json['createdAt'] as String),
+  decidedAt: json['decidedAt'] == null
+      ? null
+      : DateTime.parse(json['decidedAt'] as String),
 );
 
 Map<String, dynamic> _$ClaimToJson(_Claim instance) => <String, dynamic>{
   'id': instance.id,
+  'status': _$ClaimStatusEnumMap[instance.status]!,
   'itemId': instance.itemId,
   'itemTitle': instance.itemTitle,
-  'kind': _$ClaimKindEnumMap[instance.kind]!,
-  'status': _$ClaimStatusEnumMap[instance.status]!,
-  'claimantId': instance.claimantId,
+  'itemStatus': _$ItemStatusEnumMap[instance.itemStatus]!,
+  'itemCoverPhotoUrl': instance.itemCoverPhotoUrl,
+  'verificationQuestion': instance.verificationQuestion,
+  'verificationAnswer': instance.verificationAnswer,
+  'message': instance.message,
   'claimantName': instance.claimantName,
-  'answer': instance.answer,
+  'isMine': instance.isMine,
+  'canDecide': instance.canDecide,
   'createdAt': instance.createdAt.toIso8601String(),
-};
-
-const _$ClaimKindEnumMap = {
-  ClaimKind.owner: 'owner',
-  ClaimKind.finder: 'finder',
+  'decidedAt': instance.decidedAt?.toIso8601String(),
 };
 
 const _$ClaimStatusEnumMap = {
-  ClaimStatus.pending: 'pending',
-  ClaimStatus.approved: 'approved',
-  ClaimStatus.rejected: 'rejected',
+  ClaimStatus.pending: 'Pending',
+  ClaimStatus.approved: 'Approved',
+  ClaimStatus.rejected: 'Rejected',
+  ClaimStatus.cancelled: 'Cancelled',
+};
+
+const _$ItemStatusEnumMap = {
+  ItemStatus.pending: 'Pending',
+  ItemStatus.published: 'Published',
+  ItemStatus.rejected: 'Rejected',
+  ItemStatus.resolved: 'Resolved',
+  ItemStatus.archived: 'Archived',
 };

@@ -7,7 +7,9 @@ import '../../data/models/models.dart';
 import '../../shared/utils/date_format.dart';
 import '../../shared/widgets/async_value_view.dart';
 import '../../shared/widgets/tag_badge.dart';
+import '../claims/claim_bar.dart';
 import 'item_detail_provider.dart';
+import 'widgets/matches_strip.dart';
 import 'widgets/photo_carousel.dart';
 
 class ItemDetailScreen extends ConsumerWidget {
@@ -42,14 +44,17 @@ class ItemDetailScreen extends ConsumerWidget {
                     context.push(AppRoutes.itemPhotos(item.id, index: i)),
               ),
               _Details(item: item),
+              MatchesStrip(itemId: item.id),
             ],
           ),
         ),
       ),
       bottomNavigationBar: switch (item) {
-        // Yenilenirken eski veri durur; düğme kaybolmaz.
-        AsyncValue(:final value?) when value.status == ItemStatus.published =>
-          _ClaimBar(item: value),
+        // Yenilenirken eski veri durur; düğme kaybolmaz. Kendi ilanında ve
+        // yayında olmayan ilanda talep alanı yok.
+        AsyncValue(:final value?)
+            when value.status == ItemStatus.published && !value.isOwner =>
+          ClaimBar(item: value),
         _ => null,
       },
     );
@@ -87,10 +92,7 @@ class _Details extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            item.title,
-            style: theme.textTheme.headlineSmall,
-          ),
+          Text(item.title, style: theme.textTheme.headlineSmall),
           const SizedBox(height: 16),
           Card(
             child: Padding(
@@ -198,42 +200,6 @@ class _InfoRow extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Bulunan ilanda "Bu benim", kayıp ilanında "Ben buldum".
-class _ClaimBar extends StatelessWidget {
-  const _ClaimBar({required this.item});
-
-  final Item item;
-
-  @override
-  Widget build(BuildContext context) {
-    final kind = item.type == ItemType.found
-        ? ClaimKind.owner
-        : ClaimKind.finder;
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        child: FilledButton.icon(
-          icon: Icon(
-            kind == ClaimKind.owner
-                ? Icons.front_hand_outlined
-                : Icons.volunteer_activism_outlined,
-          ),
-          label: Text(kind.label),
-          // Hafta 6 (Şeyma): talep ekranına git (doğrulama sorusu, cevap).
-          onPressed: () => ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              const SnackBar(
-                content: Text('Talep gönderme yakında eklenecek.'),
-              ),
-            ),
-        ),
       ),
     );
   }

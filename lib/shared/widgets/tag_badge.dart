@@ -228,6 +228,44 @@ class StatusPill extends StatelessWidget {
       ItemStatus.resolved ||
       ItemStatus.archived => (p.surface2, p.muted, p.muted),
     };
+    return _Pill(label: status.label, bg: bg, fg: fg, dot: dot);
+  }
+}
+
+/// Talep durumu, ilan durumuyla aynı biçimde.
+class ClaimStatusPill extends StatelessWidget {
+  const ClaimStatusPill({super.key, required this.status});
+
+  final ClaimStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final (bg, fg, dot) = switch (status) {
+      ClaimStatus.pending => (p.pendingTint, p.pending, p.pendingDot),
+      ClaimStatus.approved => (p.foundTint, p.foundText, p.foundText),
+      ClaimStatus.rejected => (p.lostTint, p.lostText, p.lostText),
+      ClaimStatus.cancelled => (p.surface2, p.muted, p.muted),
+    };
+    return _Pill(label: status.label, bg: bg, fg: fg, dot: dot);
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({
+    required this.label,
+    required this.bg,
+    required this.fg,
+    required this.dot,
+  });
+
+  final String label;
+  final Color bg;
+  final Color fg;
+  final Color dot;
+
+  @override
+  Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: ShapeDecoration(color: bg, shape: const StadiumBorder()),
       child: Padding(
@@ -240,12 +278,16 @@ class StatusPill extends StatelessWidget {
               child: const SizedBox.square(dimension: 6),
             ),
             const SizedBox(width: 6),
-            Text(
-              status.label,
-              style: TextStyle(
-                color: fg,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],

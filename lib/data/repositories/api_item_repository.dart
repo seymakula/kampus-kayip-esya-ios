@@ -73,6 +73,31 @@ class ApiItemRepository implements ItemRepository {
   );
 
   @override
+  Future<List<Item>> getMatches(Item item) async {
+    try {
+      return await _client.get(
+        '/api/items/${item.id}/matches',
+        parse: (data) => _parse(
+          () => [
+            for (final json in data! as List)
+              ItemDto.fromList(json as Map<String, dynamic>, _photoUrl),
+          ],
+        ),
+      );
+    } on ServerException catch (e) {
+      if (e.statusCode != 404) rethrow;
+      // Uç web'de henüz yok (API.md: ⏳). Gelene kadar aynı kuralla liste
+      // ucundan hesaplanır; uç gelince bu yol kendiliğinden devre dışı kalır.
+      final page = await getItems(
+        type: item.type == ItemType.lost ? ItemType.found : ItemType.lost,
+        categoryId: item.category.id,
+        pageSize: 50,
+      );
+      return rankMatches(item, page.items);
+    }
+  }
+
+  @override
   Future<List<Category>> getCategories() => _client.get(
     '/api/categories',
     parse: (data) => _parse(

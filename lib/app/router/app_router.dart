@@ -10,6 +10,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/item_detail/item_detail_screen.dart';
 import '../../features/item_detail/photo_gallery_screen.dart';
 import '../../features/messages/messages_screen.dart';
+import '../../features/claims/my_claims_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/onboarding/onboarding_prefs.dart';
 import '../../features/onboarding/onboarding_screen.dart';
@@ -144,6 +145,11 @@ GoRouter createAppRouter({
         path: AppRoutes.notifications,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.myClaims,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const MyClaimsScreen(),
       ),
       GoRoute(
         path: AppRoutes.settings,
