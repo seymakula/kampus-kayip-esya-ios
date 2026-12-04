@@ -41,27 +41,31 @@ enum ItemStatus {
       };
 }
 
-/// Talep durumu: ilan sahibi onaylar veya reddeder.
+/// Talep durumu (web `ClaimStatus`). Karar ilan sahibinde; eşya
+/// bürodaysa görevlide.
 enum ClaimStatus {
-  @JsonValue('pending')
+  @JsonValue('Pending')
   pending,
-  @JsonValue('approved')
+  @JsonValue('Approved')
   approved,
-  @JsonValue('rejected')
-  rejected;
+  @JsonValue('Rejected')
+  rejected,
+  @JsonValue('Cancelled')
+  cancelled;
 
   String get label => switch (this) {
-        ClaimStatus.pending => 'Bekliyor',
+        ClaimStatus.pending => 'Yanıt bekliyor',
         ClaimStatus.approved => 'Onaylandı',
         ClaimStatus.rejected => 'Reddedildi',
+        ClaimStatus.cancelled => 'Geri çekildi',
       };
 }
 
-/// Talep türü: "Bu benim" (bulunan ilana) veya "Ben buldum" (kayıp ilana).
+/// Detaydaki talep düğmesi: "Bu benim" (bulunan ilana) veya "Ben buldum"
+/// (kayıp ilana). API'de alan değil; web talebi yalnızca "Buldum" ilanına
+/// açıyor, "Ben buldum" henüz yok.
 enum ClaimKind {
-  @JsonValue('owner')
   owner,
-  @JsonValue('finder')
   finder;
 
   String get label => switch (this) {

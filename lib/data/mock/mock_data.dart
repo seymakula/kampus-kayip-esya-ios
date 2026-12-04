@@ -112,9 +112,11 @@ final List<Item> mockItems = [
 ];
 
 final mockClaims = <Claim>[
-  Claim(id: 1, itemId: 4, itemTitle: 'Öğrenci kimlik kartı', kind: ClaimKind.owner, status: ClaimStatus.pending, claimantId: 3, claimantName: 'Elif Y.', answer: '145', createdAt: _ago(days: 1)),
-  Claim(id: 2, itemId: 12, itemTitle: 'Gri sırt çantası', kind: ClaimKind.owner, status: ClaimStatus.approved, claimantId: 4, claimantName: 'Mehmet D.', answer: 'Mavi bir powerbank', createdAt: _ago(days: 4)),
-  Claim(id: 3, itemId: 2, itemTitle: 'Kırmızı anahtarlıklı anahtar', kind: ClaimKind.finder, status: ClaimStatus.pending, claimantId: 1, claimantName: 'Şeyma K.', createdAt: _ago(hours: 6)),
+  // Mock kullanıcının (id 1) ilanlarına gelen talepler.
+  Claim(id: 1, status: ClaimStatus.pending, itemId: 4, itemTitle: 'Öğrenci kimlik kartı', itemStatus: ItemStatus.published, verificationQuestion: 'Kartın üzerindeki öğrenci numarasının son 3 hanesi nedir?', verificationAnswer: '145', claimantName: 'Elif Y.', canDecide: true, createdAt: _ago(days: 1)),
+  Claim(id: 2, status: ClaimStatus.approved, itemId: 12, itemTitle: 'Gri sırt çantası', itemStatus: ItemStatus.published, verificationQuestion: 'Çantanın ön cebinde ne var?', verificationAnswer: 'Mavi bir powerbank', claimantName: 'Mehmet D.', createdAt: _ago(days: 4), decidedAt: _ago(days: 3, hours: 6)),
+  // Mock kullanıcının gönderdiği talep.
+  Claim(id: 3, status: ClaimStatus.pending, itemId: 3, itemTitle: 'AirPods kutusu', itemStatus: ItemStatus.published, verificationQuestion: 'Kutunun arkasında ne yazıyor / ne çıkartması var?', verificationAnswer: 'Arkasında küçük bir ay çıkartması var', message: 'Dün öğleden sonra B blokta düşürmüş olabilirim.', claimantName: 'Şeyma K.', isMine: true, createdAt: _ago(hours: 6)),
 ];
 
 final mockMessages = <Message>[
