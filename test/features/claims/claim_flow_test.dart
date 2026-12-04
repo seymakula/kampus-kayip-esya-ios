@@ -10,6 +10,7 @@ import 'package:kampus_kayip_esya/data/mock/mock_data.dart';
 import 'package:kampus_kayip_esya/data/models/models.dart';
 import 'package:kampus_kayip_esya/data/repositories/mock_claim_repository.dart';
 import 'package:kampus_kayip_esya/data/repositories/mock_item_repository.dart';
+import 'package:kampus_kayip_esya/features/claims/claims_screen.dart';
 import 'package:kampus_kayip_esya/features/claims/my_claims_screen.dart';
 import 'package:kampus_kayip_esya/features/item_detail/item_detail_screen.dart';
 import 'package:kampus_kayip_esya/features/onboarding/onboarding_prefs.dart';
@@ -129,7 +130,8 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Taleplerim'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(MyClaimsScreen), findsOneWidget);
+    expect(find.byType(ClaimsScreen), findsOneWidget);
+    expect(find.byType(MyClaimsList), findsOneWidget);
     expect(find.text(item.title), findsOneWidget);
     expect(find.text('Cevabın: Ziraat Bankası'), findsOneWidget);
   });

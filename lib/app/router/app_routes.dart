@@ -16,8 +16,14 @@ abstract final class AppRoutes {
 
   static const notifications = '/notifications';
 
-  /// Gönderilen talepler ("Bu benim" sonrası "Taleplerim").
+  /// Talepler ekranı, "Taleplerim" sekmesi ("Bu benim" sonrası).
   static const myClaims = '/claims/mine';
+
+  /// Talepler ekranı, "Gelen talepler" sekmesi.
+  static const incomingClaims = '/claims/incoming';
+
+  /// Profil'in altında; geri tuşu Profil'e döner.
+  static const myItems = '/profile/my-items';
   static const itemDetailPattern = '/items/:id';
   static String itemDetail(int id) => '/items/$id';
   static String itemPhotos(int id, {int index = 0}) =>
