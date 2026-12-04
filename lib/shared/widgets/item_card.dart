@@ -94,7 +94,7 @@ class ItemCard extends StatelessWidget {
                       ),
                       Text(' · ', style: meta),
                       Text(
-                        formatRelative(item.eventDate, now: now),
+                        formatEventRelative(item.eventDate, now: now),
                         style: meta,
                       ),
                     ],

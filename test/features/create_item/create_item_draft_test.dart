@@ -114,7 +114,25 @@ void main() {
     final found = _valid().toNewItem().toJson();
     expect(found['type'], 'Found');
     expect(found['verificationQuestion'], 'Hangi bankanın kartı?');
-    expect(found['eventDate'], endsWith('Z'));
+    expect(found['eventDate'], matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
+  });
+
+  test(
+    'olay tarihi takvim günü olarak gider (gece yarısı UTC kayması yok)',
+    () {
+      // Türkiye'de 29 Kasım 00:30 = UTC 28 Kasım 21:30; gün 29 kalmalı.
+      final json = _valid()
+          .copyWith(eventDate: DateTime(2026, 11, 29, 0, 30))
+          .toNewItem()
+          .toJson();
+      expect(json['eventDate'], '2026-11-29');
+    },
+  );
+
+  test('bugünün ileri bir saati gelecek sayılmaz, yarın sayılır', () {
+    final now = DateTime(2026, 11, 29, 9);
+    expect(DraftRules.eventDate(DateTime(2026, 11, 29, 23), now), isNull);
+    expect(DraftRules.eventDate(DateTime(2026, 11, 30), now), isNotNull);
   });
 
   group('fotoğraflar', () {

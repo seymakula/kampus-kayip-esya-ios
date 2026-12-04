@@ -23,12 +23,20 @@ class NewItem {
   /// Yalnızca "Bulundu" ilanında.
   final String? verificationQuestion;
 
+  static String _date(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
   Map<String, dynamic> toJson() => {
     'type': type.apiValue,
     'title': title,
     'categoryId': categoryId,
     'locationId': locationId,
-    'eventDate': eventDate.toUtc().toIso8601String(),
+    // Web olay tarihini gün olarak saklar ("bugünden sonra olamaz" kontrolü
+    // sunucunun yerel tarihiyle). UTC'ye çevrilirse Türkiye'de gece 00–03
+    // arasında seçilen gün bir önceki güne kayardı; bu yüzden takvim günü.
+    'eventDate': _date(eventDate),
     'description': description,
     'verificationQuestion': verificationQuestion,
   };

@@ -32,6 +32,13 @@
 	<string>Eşyanın bulunduğu binayı otomatik seçmek için konumunuz kullanılır.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Geliştirme sunucusuna bağlanmak için yerel ağ kullanılır.</string>
+	<!-- YALNIZCA GELİŞTİRME: yerel ağdaki (Mac'in IP'si) API'ye düz HTTP ile
+	     bağlanmak için. İnternetteki adresler için HTTPS zorunlu kalır. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>UIApplicationSceneManifest</key>

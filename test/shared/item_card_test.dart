@@ -5,6 +5,7 @@ import 'package:kampus_kayip_esya/shared/widgets/tag_badge.dart';
 import 'package:kampus_kayip_esya/app/theme/app_theme.dart';
 import 'package:kampus_kayip_esya/data/mock/mock_data.dart';
 import 'package:kampus_kayip_esya/data/models/models.dart';
+import 'package:kampus_kayip_esya/shared/utils/date_format.dart';
 import 'package:kampus_kayip_esya/shared/widgets/item_card.dart';
 
 Future<void> _pump(WidgetTester tester, Item item, {VoidCallback? onTap}) =>
@@ -17,7 +18,8 @@ Future<void> _pump(WidgetTester tester, Item item, {VoidCallback? onTap}) =>
               ItemCard(
                 item: item,
                 onTap: onTap,
-                now: item.eventDate.add(const Duration(hours: 3)),
+                now: eventDay(item.eventDate)
+                    .add(const Duration(days: 1, hours: 12)),
               ),
             ],
           ),
@@ -36,7 +38,7 @@ void main() {
     expect(find.text('BULUNDU'), findsOneWidget);
     expect(find.text(found.category.name), findsOneWidget);
     expect(find.text(found.location.name), findsOneWidget);
-    expect(find.text('3 saat önce'), findsOneWidget);
+    expect(find.text('Dün'), findsOneWidget);
     expect(find.byType(Image), findsOneWidget);
   });
 

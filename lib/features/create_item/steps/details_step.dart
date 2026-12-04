@@ -29,7 +29,7 @@ class _DetailsStepState extends ConsumerState<DetailsStep> {
       Future.microtask(
         () => ref
             .read(createItemDraftProvider.notifier)
-            .setEventDate(widget.clock()),
+            .setEventDate(DateUtils.dateOnly(widget.clock())),
       );
     }
   }
@@ -44,10 +44,8 @@ class _DetailsStepState extends ConsumerState<DetailsStep> {
       helpText: 'Olay tarihi',
     );
     if (picked == null) return;
-    // Bugün seçildiyse şu anki saat; geçmiş günde öğlen (gelecek olmasın).
-    final value = DateUtils.isSameDay(picked, now)
-        ? now
-        : DateTime(picked.year, picked.month, picked.day, 12);
+    // Olay tarihi bir takvim günü; saat tutulmaz (web de tutmuyor).
+    final value = DateUtils.dateOnly(picked);
     ref.read(createItemDraftProvider.notifier).setEventDate(value);
   }
 
@@ -135,7 +133,7 @@ class _DetailsStepState extends ConsumerState<DetailsStep> {
                 subtitle: Text(
                   draft.eventDate == null
                       ? 'Seçilmedi'
-                      : formatDateTime(draft.eventDate!),
+                      : formatDate(draft.eventDate!),
                 ),
                 trailing: const Icon(Icons.edit_calendar_outlined),
                 onTap: () => _pickDate(draft.eventDate),

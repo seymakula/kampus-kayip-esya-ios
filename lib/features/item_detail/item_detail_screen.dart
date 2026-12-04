@@ -111,8 +111,8 @@ class _Details extends StatelessWidget {
                     icon: Icons.event_outlined,
                     label: lost ? 'Kaybolma tarihi' : 'Bulunma tarihi',
                     value:
-                        '${formatDateTime(item.eventDate)} · '
-                        '${formatRelative(item.eventDate)}',
+                        '${formatDate(item.eventDate)} · '
+                        '${formatEventRelative(item.eventDate)}',
                   ),
                   _InfoRow(
                     icon: Icons.schedule,

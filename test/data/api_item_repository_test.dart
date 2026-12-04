@@ -224,7 +224,7 @@ void main() {
       'title': 'Siyah deri cüzdan',
       'categoryId': 3,
       'locationId': 3,
-      'eventDate': '2026-11-20T09:00:00.000Z',
+      'eventDate': '2026-11-20',
       'description': 'Amfinin arka sıralarında buldum.',
       'verificationQuestion': 'Kart hangi bankanın?',
     });
