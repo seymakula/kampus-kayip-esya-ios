@@ -6,6 +6,7 @@ import '../../app/providers/auth_provider.dart';
 import '../../app/router/app_routes.dart';
 import '../../data/api/app_exception.dart';
 import '../../data/models/models.dart';
+import '../claims/claim_providers.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -51,6 +52,7 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authStateProvider.select((s) => s.user));
+    final pendingClaims = ref.watch(pendingIncomingCountProvider);
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -62,18 +64,26 @@ class ProfileScreen extends ConsumerWidget {
           children: [
             if (user != null) _ProfileHeader(user: user),
             const Divider(),
-            // Hafta 6 (Barış): İlanlarım ve Taleplerim ekranlarına git.
-            const ListTile(
-              enabled: false,
-              leading: Icon(Icons.inventory_2_outlined),
-              title: Text('İlanlarım'),
-              subtitle: Text('Yakında'),
+            ListTile(
+              leading: const Icon(Icons.inventory_2_outlined),
+              title: const Text('İlanlarım'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.myItems),
             ),
-            const ListTile(
-              enabled: false,
-              leading: Icon(Icons.assignment_outlined),
-              title: Text('Taleplerim'),
-              subtitle: Text('Yakında'),
+            ListTile(
+              leading: const Icon(Icons.assignment_outlined),
+              title: const Text('Taleplerim'),
+              subtitle: pendingClaims > 0
+                  ? Text('$pendingClaims gelen talep yanıt bekliyor')
+                  : null,
+              trailing: Badge(
+                isLabelVisible: pendingClaims > 0,
+                label: Text('$pendingClaims'),
+                child: const Icon(Icons.chevron_right),
+              ),
+              onTap: () => context.push(
+                pendingClaims > 0 ? AppRoutes.incomingClaims : AppRoutes.myClaims,
+              ),
             ),
             ListTile(
               leading: const Icon(Icons.settings_outlined),

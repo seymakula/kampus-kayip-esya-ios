@@ -13,6 +13,8 @@ import 'package:kampus_kayip_esya/features/onboarding/onboarding_prefs.dart';
 import 'package:kampus_kayip_esya/features/profile/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:kampus_kayip_esya/data/repositories/mock_claim_repository.dart';
+
 import '../helpers/fake_auth_repository.dart';
 import '../helpers/fake_item_repository.dart';
 
@@ -51,6 +53,9 @@ Future<ProviderContainer> _pumpProfile(
       sharedPreferencesProvider.overrideWithValue(prefs),
       authRepositoryProvider.overrideWithValue(auth ?? _Kullanici(_seyma)),
       itemRepositoryProvider.overrideWithValue(items ?? FakeItemRepository()),
+      claimRepositoryProvider.overrideWithValue(
+        MockClaimRepository(latency: Duration.zero),
+      ),
     ],
     retry: (_, _) => null,
   );
@@ -126,15 +131,19 @@ void main() {
       expect(find.text('Şeyma Kula'), findsOneWidget);
     });
 
-    testWidgets('İlanlarım ve Taleplerim şimdilik pasif', (tester) async {
+    testWidgets('İlanlarım ve Taleplerim açık; bekleyen talep sayısı görünür', (
+      tester,
+    ) async {
       await _pumpProfile(tester);
 
       for (final title in ['İlanlarım', 'Taleplerim']) {
         final tile = tester.widget<ListTile>(
           find.widgetWithText(ListTile, title),
         );
-        expect(tile.enabled, isFalse, reason: title);
+        expect(tile.enabled, isTrue, reason: title);
       }
+      // Mock veride kullanıcının ilanına gelen 1 bekleyen talep var.
+      expect(find.text('1 gelen talep yanıt bekliyor'), findsOneWidget);
     });
 
     testWidgets('Ayarlar alt menünün üstünde açılır', (tester) async {

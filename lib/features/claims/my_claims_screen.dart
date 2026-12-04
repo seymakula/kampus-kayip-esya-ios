@@ -11,34 +11,29 @@ import '../../shared/widgets/async_value_view.dart';
 import '../../shared/widgets/tag_badge.dart';
 import 'claim_providers.dart';
 
-/// Gönderilen talepler: ilan, durum ve verilen cevap.
-///
-/// "Bu benim" sonrası gidilen sade liste. Barış'ın iki sekmeli ekranı
-/// (Taleplerim / Gelen talepler) gelince bu rota ona bağlanır.
-class MyClaimsScreen extends ConsumerWidget {
-  const MyClaimsScreen({super.key});
+/// Gönderilen talepler: ilan, durum ve verilen cevap. Talepler ekranının
+/// ([ClaimsScreen]) "Taleplerim" sekmesi.
+class MyClaimsList extends ConsumerWidget {
+  const MyClaimsList({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final claims = ref.watch(myClaimsProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Taleplerim')),
-      body: AsyncValueView(
-        value: claims,
-        onRetry: () => ref.invalidate(myClaimsProvider),
-        isEmpty: (list) => list.isEmpty,
-        emptyIcon: Icons.assignment_outlined,
-        emptyTitle: 'Henüz talebin yok',
-        emptyMessage:
-            'Bulunan bir ilanda "Bu benim" dediğinde talebin burada görünür.',
-        data: (list) => RefreshIndicator(
-          onRefresh: () => ref.refresh(myClaimsProvider.future),
-          child: ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: list.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, i) => _ClaimCard(claim: list[i]),
-          ),
+    return AsyncValueView(
+      value: claims,
+      onRetry: () => ref.invalidate(myClaimsProvider),
+      isEmpty: (list) => list.isEmpty,
+      emptyIcon: Icons.assignment_outlined,
+      emptyTitle: 'Henüz talebin yok',
+      emptyMessage:
+          'Bulunan bir ilanda "Bu benim" dediğinde talebin burada görünür.',
+      data: (list) => RefreshIndicator(
+        onRefresh: () => ref.refresh(myClaimsProvider.future),
+        child: ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: list.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (context, i) => _ClaimCard(claim: list[i]),
         ),
       ),
     );

@@ -53,6 +53,13 @@ class MockItemRepository implements ItemRepository {
   }
 
   @override
+  Future<List<Item>> getMyItems() async {
+    await Future<void>.delayed(latency);
+    return mockItems.where((i) => i.isOwner).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  @override
   Future<List<Item>> getMatches(Item item) async {
     await Future<void>.delayed(latency);
     // Mock kullanıcının (id 1) kendi ilanları önerilmez.

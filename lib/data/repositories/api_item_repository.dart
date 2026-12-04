@@ -73,6 +73,18 @@ class ApiItemRepository implements ItemRepository {
   );
 
   @override
+  Future<List<Item>> getMyItems() => _client.get(
+    '/api/items/mine',
+    query: {'pageSize': 50},
+    parse: (data) => _parse(
+      () => [
+        for (final json in (data! as Map<String, dynamic>)['items'] as List)
+          ItemDto.fromList(json as Map<String, dynamic>, _photoUrl),
+      ],
+    ),
+  );
+
+  @override
   Future<List<Item>> getMatches(Item item) async {
     try {
       return await _client.get(

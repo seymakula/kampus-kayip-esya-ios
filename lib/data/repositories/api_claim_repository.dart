@@ -9,6 +9,9 @@ import 'claim_repository.dart';
 /// | ------------------------------ | ----- |
 /// | `POST /api/items/{id}/claims`  | `ClaimDto` (201) |
 /// | `GET /api/claims/mine`         | `{ items: ClaimDto[], page, pageSize, totalCount }` |
+/// | `GET /api/claims/incoming`     | `{ items: ClaimDto[], page, pageSize, totalCount }` |
+/// | `POST /api/claims/{id}/approve`| `ClaimDto` |
+/// | `POST /api/claims/{id}/reject` | `ClaimDto` |
 class ApiClaimRepository implements ClaimRepository {
   ApiClaimRepository(this._client);
 
@@ -32,8 +35,19 @@ class ApiClaimRepository implements ClaimRepository {
   }
 
   @override
-  Future<List<Claim>> getMyClaims() => _client.get(
-    '/api/claims/mine',
+  Future<List<Claim>> getMyClaims() => _list('/api/claims/mine');
+
+  @override
+  Future<List<Claim>> getIncomingClaims() => _list('/api/claims/incoming');
+
+  @override
+  Future<Claim> approveClaim(int claimId) => _decide(claimId, 'approve');
+
+  @override
+  Future<Claim> rejectClaim(int claimId) => _decide(claimId, 'reject');
+
+  Future<List<Claim>> _list(String path) => _client.get(
+    path,
     query: {'pageSize': 50},
     parse: (data) => _parse(
       () => [
@@ -41,6 +55,11 @@ class ApiClaimRepository implements ClaimRepository {
           _claim(json as Map<String, dynamic>),
       ],
     ),
+  );
+
+  Future<Claim> _decide(int claimId, String action) => _client.post(
+    '/api/claims/$claimId/$action',
+    parse: (data) => _parse(() => _claim(data! as Map<String, dynamic>)),
   );
 
   Claim _claim(Map<String, dynamic> json) {

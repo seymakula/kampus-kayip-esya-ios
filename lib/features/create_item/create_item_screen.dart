@@ -7,6 +7,7 @@ import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../data/api/app_exception.dart';
 import '../../data/models/models.dart';
+import '../my_items/my_items_screen.dart';
 import 'create_item_draft.dart';
 import 'steps/details_step.dart';
 import 'steps/location_step.dart';
@@ -98,8 +99,9 @@ class _CreateItemScreenState extends ConsumerState<CreateItemScreen> {
       _step = CreateStep.type;
       _pages.jumpToPage(0);
       _message('İlanın görevli onayından sonra yayınlanacak.');
-      // Hafta 6 (Barış): "İlanlarım" hazır olunca oraya yönlendir.
-      context.go(AppRoutes.home);
+      // Yeni ilan "Onay bekliyor" olarak İlanlarım'da görünür.
+      ref.invalidate(myItemsProvider);
+      context.go(AppRoutes.myItems);
     } on ValidationException catch (e) {
       final messages = e.errors.values.expand((m) => m).join('\n');
       setState(() => _error = messages.ifEmpty(e.message));

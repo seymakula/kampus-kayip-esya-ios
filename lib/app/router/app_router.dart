@@ -10,7 +10,8 @@ import '../../features/home/home_screen.dart';
 import '../../features/item_detail/item_detail_screen.dart';
 import '../../features/item_detail/photo_gallery_screen.dart';
 import '../../features/messages/messages_screen.dart';
-import '../../features/claims/my_claims_screen.dart';
+import '../../features/my_items/my_items_screen.dart';
+import '../../features/claims/claims_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/onboarding/onboarding_prefs.dart';
 import '../../features/onboarding/onboarding_screen.dart';
@@ -111,6 +112,13 @@ GoRouter createAppRouter({
             GoRoute(
               path: AppRoutes.profile,
               builder: (context, state) => const ProfileScreen(),
+              routes: [
+                GoRoute(
+                  path: 'my-items',
+                  parentNavigatorKey: rootNavigatorKey,
+                  builder: (context, state) => const MyItemsScreen(),
+                ),
+              ],
             ),
           ]),
         ],
@@ -149,7 +157,12 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppRoutes.myClaims,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const MyClaimsScreen(),
+        builder: (context, state) => const ClaimsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.incomingClaims,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const ClaimsScreen(initialTab: 1),
       ),
       GoRoute(
         path: AppRoutes.settings,
