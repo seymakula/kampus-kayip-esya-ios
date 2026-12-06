@@ -24,3 +24,19 @@ final myClaimForItemProvider = Provider.autoDispose
                 .firstOrNull,
           ),
     );
+
+/// Kullanıcının ilanlarına gelen talepler; yanıt bekleyenler önce.
+final incomingClaimsProvider = FutureProvider.autoDispose<List<Claim>>(
+  (ref) => ref.watch(claimRepositoryProvider).getIncomingClaims(),
+);
+
+/// Karar bekleyen gelen talep sayısı (Profil ve sekme rozeti).
+final pendingIncomingCountProvider = Provider.autoDispose<int>(
+  (ref) =>
+      ref
+          .watch(incomingClaimsProvider)
+          .value
+          ?.where((c) => c.canDecide)
+          .length ??
+      0,
+);

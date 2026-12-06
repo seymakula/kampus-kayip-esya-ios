@@ -2,8 +2,6 @@ import '../models/models.dart';
 
 /// Sahiplenme talepleri. Ekranlar yalnızca bu arayüzü bilir; mock ve API
 /// arasında geçiş `claimRepositoryProvider` içinde.
-///
-/// Gelen talepler ve onay/ret bu hafta Barış'ın ekranlarıyla eklenecek.
 abstract class ClaimRepository {
   /// `POST /api/items/{id}/claims`. Talep yalnızca yayındaki "Buldum"
   /// ilanına açılır. Hatalar: 400 kendi ilanı ya da doğrulama
@@ -16,6 +14,17 @@ abstract class ClaimRepository {
 
   /// `GET /api/claims/mine`: kullanıcının gönderdiği talepler, yeniden eskiye.
   Future<List<Claim>> getMyClaims();
+
+  /// `GET /api/claims/incoming`: kullanıcının ilanlarına gelen talepler;
+  /// yanıt bekleyenler önce, geri çekilenler yok.
+  Future<List<Claim>> getIncomingClaims();
+
+  /// `POST /api/claims/{id}/approve`. Onaylanınca aynı ilana gelen diğer
+  /// bekleyen talepler sunucuda reddedilir. 409: talep artık beklemede değil.
+  Future<Claim> approveClaim(int claimId);
+
+  /// `POST /api/claims/{id}/reject`. 409: talep artık beklemede değil.
+  Future<Claim> rejectClaim(int claimId);
 }
 
 /// Web `ClaimCreateRequest` kuralları.

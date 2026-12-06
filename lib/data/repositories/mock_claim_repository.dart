@@ -79,4 +79,63 @@ class MockClaimRepository implements ClaimRepository {
     return _claims.where((c) => c.isMine).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
+
+  @override
+  Future<List<Claim>> getIncomingClaims() async {
+    await Future<void>.delayed(latency);
+    final ownItems = {for (final i in _items.where((i) => i.isOwner)) i.id};
+    return _claims
+        .where(
+          (c) =>
+              !c.isMine &&
+              ownItems.contains(c.itemId) &&
+              c.status != ClaimStatus.cancelled,
+        )
+        .toList()
+      ..sort((a, b) {
+        final byPending = (a.status == ClaimStatus.pending ? 0 : 1)
+            .compareTo(b.status == ClaimStatus.pending ? 0 : 1);
+        return byPending != 0 ? byPending : b.createdAt.compareTo(a.createdAt);
+      });
+  }
+
+  @override
+  Future<Claim> approveClaim(int claimId) => _decide(claimId, approve: true);
+
+  @override
+  Future<Claim> rejectClaim(int claimId) => _decide(claimId, approve: false);
+
+  /// Web `ApproveAsync` / `RejectAsync` ile aynı: yalnızca bekleyen talebe
+  /// karar verilir; onaylanınca aynı ilanın diğer bekleyenleri reddedilir.
+  Future<Claim> _decide(int claimId, {required bool approve}) async {
+    await Future<void>.delayed(latency);
+    final index = _claims.indexWhere((c) => c.id == claimId && !c.isMine);
+    if (index < 0) throw const ServerException(404, 'Talep bulunamadı.');
+    final claim = _claims[index];
+    if (claim.status != ClaimStatus.pending) {
+      throw const ServerException(409, 'Bu talep artık yanıt beklemiyor.');
+    }
+    final now = DateTime.now().toUtc();
+    final decided = claim.copyWith(
+      status: approve ? ClaimStatus.approved : ClaimStatus.rejected,
+      canDecide: false,
+      decidedAt: now,
+    );
+    _claims[index] = decided;
+    if (approve) {
+      for (var i = 0; i < _claims.length; i++) {
+        final other = _claims[i];
+        if (other.itemId == claim.itemId &&
+            other.id != claim.id &&
+            other.status == ClaimStatus.pending) {
+          _claims[i] = other.copyWith(
+            status: ClaimStatus.rejected,
+            canDecide: false,
+            decidedAt: now,
+          );
+        }
+      }
+    }
+    return decided;
+  }
 }

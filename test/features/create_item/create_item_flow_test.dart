@@ -7,6 +7,7 @@ import 'package:kampus_kayip_esya/app/providers/core_providers.dart';
 import 'package:kampus_kayip_esya/data/api/app_exception.dart';
 import 'package:kampus_kayip_esya/data/models/models.dart';
 import 'package:kampus_kayip_esya/data/repositories/item_repository.dart';
+import 'package:kampus_kayip_esya/data/repositories/mock_claim_repository.dart';
 import 'package:kampus_kayip_esya/data/repositories/mock_item_repository.dart';
 import 'package:kampus_kayip_esya/features/create_item/device_services.dart';
 import 'package:kampus_kayip_esya/features/onboarding/onboarding_prefs.dart';
@@ -81,6 +82,9 @@ Future<void> _pumpCreate(
         sharedPreferencesProvider.overrideWithValue(prefs),
         authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
         itemRepositoryProvider.overrideWithValue(repo),
+        claimRepositoryProvider.overrideWithValue(
+          MockClaimRepository(latency: Duration.zero),
+        ),
         photoSourceProvider.overrideWithValue(_FakePhotos()),
         locationServiceProvider.overrideWithValue(location),
       ],
@@ -195,7 +199,11 @@ void main() {
       find.text('İlanın görevli onayından sonra yayınlanacak.'),
       findsOneWidget,
     );
-    expect(find.text('Kampüs Kayıp Eşya'), findsOneWidget); // ana sayfa
+    // Yayınlanınca İlanlarım açılır; geri tuşu Profil'e döner.
+    expect(find.widgetWithText(AppBar, 'İlanlarım'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Profil'), findsOneWidget);
 
     // Taslak sıfırlandı: form baştan.
     await tester.tap(

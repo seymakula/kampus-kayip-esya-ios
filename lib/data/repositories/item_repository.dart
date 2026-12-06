@@ -59,6 +59,10 @@ abstract class ItemRepository {
 
   Future<Item> getItem(int id);
 
+  /// `GET /api/items/mine`: kullanıcının kendi ilanları, her durumda
+  /// (onay bekleyen, yayındaki, reddedilen, teslim edilen); yeniden eskiye.
+  Future<List<Item>> getMyItems();
+
   Future<List<Category>> getCategories();
 
   Future<List<Location>> getLocations();
