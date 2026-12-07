@@ -6,7 +6,7 @@ BLM4587 Mobil Uygulama Geliştirme (iOS) dönem projesi · 2026–2027 Güz
 çekip konumunu işaretleyerek birkaç saniyede ilan olarak paylaşmasını sağlayan
 Flutter uygulaması. BLM4581 projesindeki ortak ASP.NET Core Web API'ye bağlanır;
 ilan onayı ve yönetim işlemleri web panelindedir.
-
+Drive Linki: https://drive.google.com/drive/folders/1dKBWJc6JHaXjWWPp-cEhPmXTlArdSptC?usp=share_link
 ## Ekip
 
 | Ad Soyad     | Öğrenci No | Liderlik      |
