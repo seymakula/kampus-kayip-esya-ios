@@ -153,6 +153,51 @@ void main() {
       },
     );
 
+    // Sunucu okunmamış mesaj bildirimini aynı numarayla günceller.
+    AppNotification message(String text, int minute) => AppNotification(
+      id: 10,
+      type: NotificationType.messageReceived,
+      content: text,
+      linkUrl: '/claims/2/chat',
+      createdAt: DateTime.utc(2026, 12, 12, 9, minute),
+    );
+
+    test(
+      'aynı sohbetin ikinci mesajı (aynı numara, SignalR): metin güncellenir, '
+      'yeniden bildirilir, rozet artmaz',
+      () async {
+        final (c, _, local, _) = _container();
+        await c.read(notificationsProvider.future);
+        final notifier = c.read(notificationsProvider.notifier);
+
+        await notifier.receive(message('Merhaba', 1));
+        await notifier.receive(message('Orada mısın?', 2));
+
+        final list = c.read(notificationsProvider).value!;
+        expect(list.where((n) => n.id == 10), hasLength(1));
+        expect(list.first.content, 'Orada mısın?');
+        expect(local.shown.map((s) => s.$1.content), [
+          'Merhaba',
+          'Orada mısın?',
+        ]);
+        expect(c.read(unreadNotificationCountProvider), 2);
+      },
+    );
+
+    test(
+      'aynı sohbetin ikinci mesajı düzenli kontrolde de bildirilir',
+      () async {
+        final (c, repo, local, _) = _container(start: [message('Merhaba', 1)]);
+        await c.read(notificationsProvider.future);
+
+        repo.replace(message('Orada mısın?', 2));
+        await c.read(notificationsProvider.notifier).poll();
+        await c.read(notificationsProvider.notifier).poll();
+
+        expect(local.shown.map((s) => s.$1.content), ['Orada mısın?']);
+      },
+    );
+
     test('giriş yapılmamışsa boş liste, istek yok', () async {
       final (c, repo, _, _) = _container(signedIn: false);
       repo.add(_n(5));

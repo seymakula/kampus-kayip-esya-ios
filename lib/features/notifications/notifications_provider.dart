@@ -50,7 +50,7 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
     final last = _lastSeenId;
     final fresh = last == null
         ? const <AppNotification>[]
-        : list.where((n) => n.id > last && !n.isRead).toList();
+        : list.where((n) => _isNew(n, state.value ?? const [])).toList();
     _lastSeenId = max(last ?? 0, _maxId(list));
     state = AsyncData(list);
     await _notify(fresh, list);
@@ -60,12 +60,28 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
   /// Hafta 7 (Şeyma): hub bağlantısı `Notify` aldığında bunu çağırır.
   Future<void> receive(AppNotification notification) async {
     final list = state.value ?? const <AppNotification>[];
-    if (list.any((n) => n.id == notification.id)) return;
-    final isNew = notification.id > (_lastSeenId ?? 0);
+    final known = list.any((n) => n.id == notification.id);
+    final isNew = _isNew(notification, list);
+    if (known && !isNew) return;
     _lastSeenId = max(_lastSeenId ?? 0, notification.id);
-    final updated = [notification, ...list];
+    final updated = [
+      notification,
+      for (final n in list)
+        if (n.id != notification.id) n,
+    ];
     state = AsyncData(updated);
-    if (isNew && !notification.isRead) await _notify([notification], updated);
+    if (isNew) await _notify([notification], updated);
+  }
+
+  /// Sunucu aynı sohbetin okunmamış mesajlarını tek bildirimde toplar:
+  /// numara aynı kalır, metin ve `createdAt` yenilenir. Bu yüzden bilinen
+  /// bir bildirim daha yeni tarihle gelirse o da "yeni" sayılır.
+  bool _isNew(AppNotification n, List<AppNotification> known) {
+    if (n.isRead) return false;
+    for (final old in known) {
+      if (old.id == n.id) return n.createdAt.isAfter(old.createdAt);
+    }
+    return n.id > (_lastSeenId ?? 0);
   }
 
   Future<void> markRead(AppNotification notification) async {

@@ -16,6 +16,11 @@ class MockNotificationRepository implements NotificationRepository {
   /// Testler ve demo için: sunucuda yeni bildirim oluşmuş gibi.
   void add(AppNotification notification) => _items.add(notification);
 
+  /// Sunucu var olan bildirimi aynı numarayla güncellemiş gibi.
+  void replace(AppNotification notification) => _items
+    ..removeWhere((n) => n.id == notification.id)
+    ..add(notification);
+
   @override
   Future<List<AppNotification>> getNotifications() async {
     await Future<void>.delayed(latency);
