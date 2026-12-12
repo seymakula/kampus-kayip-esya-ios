@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kampus_kayip_esya/app/app.dart';
 import 'package:kampus_kayip_esya/app/providers/auth_provider.dart';
+import 'package:kampus_kayip_esya/app/providers/chat_providers.dart';
 import 'package:kampus_kayip_esya/app/providers/core_providers.dart';
 import 'package:kampus_kayip_esya/data/mock/mock_data.dart';
 import 'package:kampus_kayip_esya/data/models/models.dart';
@@ -12,12 +13,14 @@ import 'package:kampus_kayip_esya/data/repositories/mock_item_repository.dart';
 import 'package:kampus_kayip_esya/data/repositories/mock_notification_repository.dart';
 import 'package:kampus_kayip_esya/features/claims/claims_screen.dart';
 import 'package:kampus_kayip_esya/features/notifications/local_notifier.dart';
+import 'package:kampus_kayip_esya/features/notifications/notification_text.dart';
 import 'package:kampus_kayip_esya/features/notifications/notifications_provider.dart';
 import 'package:kampus_kayip_esya/features/notifications/notifications_screen.dart';
 import 'package:kampus_kayip_esya/features/onboarding/onboarding_prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_auth_repository.dart';
+import '../helpers/fake_chat_service.dart';
 import '../helpers/fake_local_notifier.dart';
 
 AppNotification _n(
@@ -45,24 +48,29 @@ class _SignedOut extends AuthNotifier {
   AuthState build() => const AuthState.signedOut();
 }
 
-(ProviderContainer, MockNotificationRepository, FakeLocalNotifier) _container({
-  List<AppNotification>? start,
-  bool signedIn = true,
-}) {
+(
+  ProviderContainer,
+  MockNotificationRepository,
+  FakeLocalNotifier,
+  FakeChatService,
+)
+_container({List<AppNotification>? start, bool signedIn = true}) {
   final repo = MockNotificationRepository(
     latency: Duration.zero,
     notifications: start ?? [_n(1, read: true), _n(2)],
   );
   final local = FakeLocalNotifier();
+  final chat = FakeChatService();
   final c = ProviderContainer(
     overrides: [
+      chatServiceProvider.overrideWithValue(chat),
       authStateProvider.overrideWith(signedIn ? _SignedIn.new : _SignedOut.new),
       notificationRepositoryProvider.overrideWithValue(repo),
       localNotifierProvider.overrideWithValue(local),
     ],
   );
   addTearDown(c.dispose);
-  return (c, repo, local);
+  return (c, repo, local, chat);
 }
 
 /// Okunmamış işareti (erişilebilirlik etiketi "Okunmadı").
@@ -73,7 +81,7 @@ final _unreadDot = find.byWidgetPredicate(
 void main() {
   group('yeni bildirim algılama', () {
     test('ilk yüklemede eski bildirimler için yerel bildirim yok', () async {
-      final (c, _, local) = _container();
+      final (c, _, local, _) = _container();
 
       final list = await c.read(notificationsProvider.future);
 
@@ -85,7 +93,7 @@ void main() {
     test(
       'kontrolde yeni okunmamış bildirim → yerel bildirim ve rozet',
       () async {
-        final (c, repo, local) = _container();
+        final (c, repo, local, _) = _container();
         await c.read(notificationsProvider.future);
 
         repo.add(
@@ -105,7 +113,7 @@ void main() {
     test(
       'yeni ama okunmuş gelen, ya da tekrar kontrol: yeniden bildirim yok',
       () async {
-        final (c, repo, local) = _container();
+        final (c, repo, local, _) = _container();
         await c.read(notificationsProvider.future);
 
         repo.add(_n(3, read: true));
@@ -119,7 +127,7 @@ void main() {
     );
 
     test('bir kontrolde en fazla 3 yerel bildirim, en yeniler', () async {
-      final (c, repo, local) = _container(start: []);
+      final (c, repo, local, _) = _container(start: []);
       await c.read(notificationsProvider.future);
 
       for (var i = 1; i <= 5; i++) {
@@ -133,7 +141,7 @@ void main() {
     test(
       'SignalR ile gelen (receive): eklenir, bildirilir, tekrarı yok sayılır',
       () async {
-        final (c, _, local) = _container();
+        final (c, _, local, _) = _container();
         await c.read(notificationsProvider.future);
         final notifier = c.read(notificationsProvider.notifier);
 
@@ -146,7 +154,7 @@ void main() {
     );
 
     test('giriş yapılmamışsa boş liste, istek yok', () async {
-      final (c, repo, _) = _container(signedIn: false);
+      final (c, repo, _, _) = _container(signedIn: false);
       repo.add(_n(5));
 
       expect(await c.read(notificationsProvider.future), isEmpty);
@@ -157,7 +165,7 @@ void main() {
 
   group('okundu', () {
     test('tek bildirim ve tümü; sunucuya da kaydedilir', () async {
-      final (c, repo, _) = _container(start: [_n(1), _n(2), _n(3)]);
+      final (c, repo, _, _) = _container(start: [_n(1), _n(2), _n(3)]);
       final list = await c.read(notificationsProvider.future);
       final notifier = c.read(notificationsProvider.notifier);
 
@@ -177,10 +185,8 @@ void main() {
   });
 
   group('ekranlar (uygulama, giriş yapılmış)', () {
-    Future<(MockNotificationRepository, FakeLocalNotifier)> pumpApp(
-      WidgetTester tester, {
-      List<AppNotification>? start,
-    }) async {
+    Future<(MockNotificationRepository, FakeLocalNotifier, FakeChatService)>
+    pumpApp(WidgetTester tester, {List<AppNotification>? start}) async {
       tester.view.physicalSize = const Size(1170, 2532);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -211,6 +217,7 @@ void main() {
             ],
       );
       final local = FakeLocalNotifier();
+      final chat = FakeChatService();
 
       await tester.pumpWidget(
         ProviderScope(
@@ -224,13 +231,14 @@ void main() {
             ),
             notificationRepositoryProvider.overrideWithValue(repo),
             localNotifierProvider.overrideWithValue(local),
+            chatServiceProvider.overrideWithValue(chat),
           ],
           retry: (_, _) => null,
           child: KampusKayipEsyaApp(onboardingPrefs: prefs),
         ),
       );
       await tester.pumpAndSettle();
-      return (repo, local);
+      return (repo, local, chat);
     }
 
     // Ana sayfada filtre düğmesinin de rozeti var; yalnızca zilinki.
@@ -242,7 +250,7 @@ void main() {
     testWidgets(
       'zil rozeti okunmamış sayısını gösterir; giriş yapınca izin istenir',
       (tester) async {
-        final (_, local) = await pumpApp(tester);
+        final (_, local, _) = await pumpApp(tester);
 
         expect(find.byTooltip('Bildirimler, 2 okunmamış'), findsOneWidget);
         expect(tester.widget<Badge>(bellBadge()).isLabelVisible, isTrue);
@@ -257,7 +265,7 @@ void main() {
     testWidgets(
       'liste: okunmamışlar işaretli; dokununca okundu ve ilgili ekran',
       (tester) async {
-        final (repo, _) = await pumpApp(tester);
+        final (repo, _, _) = await pumpApp(tester);
 
         await tester.tap(find.byTooltip('Bildirimler, 2 okunmamış'));
         await tester.pumpAndSettle();
@@ -308,7 +316,7 @@ void main() {
     testWidgets('telefondaki yerel bildirime dokununca ilgili ekran açılır', (
       tester,
     ) async {
-      final (_, local) = await pumpApp(tester);
+      final (_, local, _) = await pumpApp(tester);
 
       local.tap('/taleplerim');
       await tester.pumpAndSettle();
@@ -319,7 +327,7 @@ void main() {
     testWidgets(
       'uygulama açıkken 30 sn\'de bir kontrol: yeni bildirim gösterilir',
       (tester) async {
-        final (repo, local) = await pumpApp(tester);
+        final (repo, local, _) = await pumpApp(tester);
 
         repo.add(
           _n(9, type: NotificationType.claimApproved, link: '/taleplerim'),
@@ -331,6 +339,36 @@ void main() {
         expect(find.byTooltip('Bildirimler, 3 okunmamış'), findsOneWidget);
       },
     );
+
+    testWidgets('SignalR Notify: anlık bildirim rozete ve telefona düşer', (
+      tester,
+    ) async {
+      final (_, local, chat) = await pumpApp(tester);
+
+      chat.notify(_n(20, type: NotificationType.claimReceived));
+      await tester.pumpAndSettle();
+
+      expect(local.shown.map((s) => s.$1.id), [20]);
+      expect(find.byTooltip('Bildirimler, 3 okunmamış'), findsOneWidget);
+    });
+
+    testWidgets('açık sohbetin mesajı: listede var, telefonda bildirim yok', (
+      tester,
+    ) async {
+      final (_, local, chat) = await pumpApp(tester);
+      await chat.joinClaim(7); // kullanıcı 7 numaralı sohbette
+
+      chat.notify(
+        _n(21, type: NotificationType.messageReceived, link: '/claims/7/chat'),
+      );
+      chat.notify(
+        _n(22, type: NotificationType.messageReceived, link: '/claims/8/chat'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(local.shown.map((s) => s.$1.id), [22]);
+      expect(find.byTooltip('Bildirimler, 4 okunmamış'), findsOneWidget);
+    });
 
     testWidgets('küçük ekranda (iPhone SE) taşma yok', (tester) async {
       await pumpApp(tester);

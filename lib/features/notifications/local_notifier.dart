@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/models.dart';
+import 'notification_text.dart';
 
 /// Telefonun bildirim kutucuğu. Testlerde sahtesi verilir.
 abstract class LocalNotifier {

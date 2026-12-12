@@ -5,7 +5,13 @@ import 'package:kampus_kayip_esya/app/providers/core_providers.dart';
 import 'package:kampus_kayip_esya/app/router/app_router.dart';
 import 'package:kampus_kayip_esya/app/router/app_routes.dart';
 import 'package:kampus_kayip_esya/app/theme/app_theme.dart';
+import 'package:kampus_kayip_esya/app/providers/chat_providers.dart';
+import 'package:kampus_kayip_esya/data/repositories/mock_claim_repository.dart';
 import 'package:kampus_kayip_esya/data/repositories/mock_item_repository.dart';
+import 'package:kampus_kayip_esya/data/repositories/mock_message_repository.dart';
+
+import '../helpers/fake_chat_service.dart';
+
 import 'package:kampus_kayip_esya/features/onboarding/onboarding_prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,6 +25,13 @@ Widget _scoped(Widget child) => ProviderScope(
     itemRepositoryProvider.overrideWithValue(
       MockItemRepository(latency: Duration.zero),
     ),
+    claimRepositoryProvider.overrideWithValue(
+      MockClaimRepository(latency: Duration.zero),
+    ),
+    messageRepositoryProvider.overrideWithValue(
+      MockMessageRepository(latency: Duration.zero),
+    ),
+    chatServiceProvider.overrideWithValue(FakeChatService()),
   ],
   child: child,
 );

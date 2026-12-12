@@ -13,9 +13,9 @@ _AppNotification _$AppNotificationFromJson(Map<String, dynamic> json) =>
           $enumDecodeNullable(
             _$NotificationTypeEnumMap,
             json['type'],
-            unknownValue: NotificationType.other,
+            unknownValue: NotificationType.unknown,
           ) ??
-          NotificationType.other,
+          NotificationType.unknown,
       content: json['content'] as String,
       linkUrl: json['linkUrl'] as String?,
       isRead: json['isRead'] as bool? ?? false,
@@ -39,5 +39,7 @@ const _$NotificationTypeEnumMap = {
   NotificationType.claimApproved: 'ClaimApproved',
   NotificationType.claimRejected: 'ClaimRejected',
   NotificationType.messageReceived: 'MessageReceived',
-  NotificationType.other: 'other',
+  NotificationType.itemDelivered: 'ItemDelivered',
+  NotificationType.itemAtOffice: 'ItemAtOffice',
+  NotificationType.unknown: 'unknown',
 };

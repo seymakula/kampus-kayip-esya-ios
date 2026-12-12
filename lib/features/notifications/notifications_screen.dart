@@ -7,6 +7,7 @@ import '../../data/models/models.dart';
 import '../../shared/utils/date_format.dart';
 import '../../shared/widgets/async_value_view.dart';
 import 'notification_links.dart';
+import 'notification_text.dart';
 import 'notifications_provider.dart';
 
 class NotificationsScreen extends ConsumerWidget {
@@ -66,16 +67,6 @@ class _NotificationTile extends StatelessWidget {
   final AppNotification notification;
   final VoidCallback onTap;
 
-  static IconData _icon(NotificationType type) => switch (type) {
-    NotificationType.itemApproved => Icons.check_circle_outline,
-    NotificationType.itemRejected => Icons.block,
-    NotificationType.claimReceived => Icons.inbox_outlined,
-    NotificationType.claimApproved => Icons.verified_outlined,
-    NotificationType.claimRejected => Icons.cancel_outlined,
-    NotificationType.messageReceived => Icons.chat_bubble_outline,
-    NotificationType.other => Icons.notifications_none,
-  };
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -88,7 +79,7 @@ class _NotificationTile extends StatelessWidget {
       color: unread ? p.pendingTint : Colors.transparent,
       child: ListTile(
         onTap: onTap,
-        leading: Icon(_icon(notification.type), color: p.ink),
+        leading: Icon(notification.type.icon, color: p.ink),
         title: Text(
           notification.content,
           style: theme.textTheme.bodyLarge?.copyWith(

@@ -16,8 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppNotification {
 
- int get id;@JsonKey(unknownEnumValue: NotificationType.other) NotificationType get type; String get content;/// Web adresi: `/items/{id}`, `/gelen-talepler`, `/taleplerim`,
-/// `/claims/{id}/chat`. Uygulamadaki karşılığı [notificationRoute].
+ int get id;@JsonKey(unknownEnumValue: NotificationType.unknown) NotificationType get type; String get content;/// `/items/{id}` veya `/claims/{id}/chat`.
  String? get linkUrl; bool get isRead; DateTime get createdAt;
 /// Create a copy of AppNotification
 /// with the given fields replaced by the non-null parameter values.
@@ -56,7 +55,7 @@ abstract mixin class $AppNotificationCopyWith<$Res>  {
   factory $AppNotificationCopyWith(AppNotification value, $Res Function(AppNotification) _then) = _$AppNotificationCopyWithImpl;
 @useResult
 $Res call({
- int id,@JsonKey(unknownEnumValue: NotificationType.other) NotificationType type, String content, String? linkUrl, bool isRead, DateTime createdAt
+ int id,@JsonKey(unknownEnumValue: NotificationType.unknown) NotificationType type, String content, String? linkUrl, bool isRead, DateTime createdAt
 });
 
 
@@ -166,7 +165,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: NotificationType.other)  NotificationType type,  String content,  String? linkUrl,  bool isRead,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: NotificationType.unknown)  NotificationType type,  String content,  String? linkUrl,  bool isRead,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppNotification() when $default != null:
 return $default(_that.id,_that.type,_that.content,_that.linkUrl,_that.isRead,_that.createdAt);case _:
@@ -187,7 +186,7 @@ return $default(_that.id,_that.type,_that.content,_that.linkUrl,_that.isRead,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: NotificationType.other)  NotificationType type,  String content,  String? linkUrl,  bool isRead,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: NotificationType.unknown)  NotificationType type,  String content,  String? linkUrl,  bool isRead,  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _AppNotification():
 return $default(_that.id,_that.type,_that.content,_that.linkUrl,_that.isRead,_that.createdAt);case _:
@@ -207,7 +206,7 @@ return $default(_that.id,_that.type,_that.content,_that.linkUrl,_that.isRead,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id, @JsonKey(unknownEnumValue: NotificationType.other)  NotificationType type,  String content,  String? linkUrl,  bool isRead,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id, @JsonKey(unknownEnumValue: NotificationType.unknown)  NotificationType type,  String content,  String? linkUrl,  bool isRead,  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _AppNotification() when $default != null:
 return $default(_that.id,_that.type,_that.content,_that.linkUrl,_that.isRead,_that.createdAt);case _:
@@ -221,15 +220,14 @@ return $default(_that.id,_that.type,_that.content,_that.linkUrl,_that.isRead,_th
 /// @nodoc
 @JsonSerializable()
 
-class _AppNotification implements AppNotification {
-  const _AppNotification({required this.id, @JsonKey(unknownEnumValue: NotificationType.other) this.type = NotificationType.other, required this.content, this.linkUrl, this.isRead = false, required this.createdAt});
+class _AppNotification extends AppNotification {
+  const _AppNotification({required this.id, @JsonKey(unknownEnumValue: NotificationType.unknown) this.type = NotificationType.unknown, required this.content, this.linkUrl, this.isRead = false, required this.createdAt}): super._();
   factory _AppNotification.fromJson(Map<String, dynamic> json) => _$AppNotificationFromJson(json);
 
 @override final  int id;
-@override@JsonKey(unknownEnumValue: NotificationType.other) final  NotificationType type;
+@override@JsonKey(unknownEnumValue: NotificationType.unknown) final  NotificationType type;
 @override final  String content;
-/// Web adresi: `/items/{id}`, `/gelen-talepler`, `/taleplerim`,
-/// `/claims/{id}/chat`. Uygulamadaki karşılığı [notificationRoute].
+/// `/items/{id}` veya `/claims/{id}/chat`.
 @override final  String? linkUrl;
 @override@JsonKey() final  bool isRead;
 @override final  DateTime createdAt;
@@ -269,7 +267,7 @@ abstract mixin class _$AppNotificationCopyWith<$Res> implements $AppNotification
   factory _$AppNotificationCopyWith(_AppNotification value, $Res Function(_AppNotification) _then) = __$AppNotificationCopyWithImpl;
 @override @useResult
 $Res call({
- int id,@JsonKey(unknownEnumValue: NotificationType.other) NotificationType type, String content, String? linkUrl, bool isRead, DateTime createdAt
+ int id,@JsonKey(unknownEnumValue: NotificationType.unknown) NotificationType type, String content, String? linkUrl, bool isRead, DateTime createdAt
 });
 
 

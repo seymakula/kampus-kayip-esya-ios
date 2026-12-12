@@ -77,7 +77,7 @@ void main() {
         NotificationType.claimReceived,
         NotificationType.messageReceived,
         // Web'e yeni tür eklenirse uygulama çökmez.
-        NotificationType.other,
+        NotificationType.unknown,
       ]);
       expect(list[1].isRead, isTrue);
       expect(list.first.createdAt, DateTime.utc(2026, 12, 10, 9));
@@ -133,7 +133,7 @@ void main() {
       expect(notificationRoute('/items/42'), AppRoutes.itemDetail(42));
       expect(notificationRoute('/gelen-talepler'), AppRoutes.incomingClaims);
       expect(notificationRoute('/taleplerim'), AppRoutes.myClaims);
-      expect(notificationRoute('/claims/7/chat'), AppRoutes.messages);
+      expect(notificationRoute('/claims/7/chat'), AppRoutes.chat(7));
     });
 
     test('bilinmeyen ya da boş bağlantı: ekran açılmaz', () {

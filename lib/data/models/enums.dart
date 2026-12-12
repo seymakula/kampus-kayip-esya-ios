@@ -74,23 +74,8 @@ enum ClaimKind {
       };
 }
 
-/// Web API enum'ları metin olarak ve büyük harfle başlayarak taşır
-/// (`Lost`, `Published`). Sorgu parametresi ve istek gövdesi için.
-extension ApiEnumName on Enum {
-  String get apiValue => '${name[0].toUpperCase()}${name.substring(1)}';
-}
-
-/// API'den gelen metni enum'a çevirir; büyük/küçük harf duyarsız.
-T enumFromApi<T extends Enum>(List<T> values, Object? raw) {
-  final text = raw?.toString().toLowerCase();
-  return values.firstWhere(
-    (v) => v.name.toLowerCase() == text,
-    orElse: () => throw FormatException('Bilinmeyen değer: $raw'),
-  );
-}
-
-/// Bildirim türü (web `NotificationType`). Bilinmeyen yeni bir tür
-/// gelirse [other] olur; uygulama çökmez.
+/// Bildirim türü (web `NotificationType`). Bilinmeyen tür uygulamayı
+/// çökertmez, [unknown] olur.
 enum NotificationType {
   @JsonValue('ItemApproved')
   itemApproved,
@@ -104,16 +89,24 @@ enum NotificationType {
   claimRejected,
   @JsonValue('MessageReceived')
   messageReceived,
-  other;
+  @JsonValue('ItemDelivered')
+  itemDelivered,
+  @JsonValue('ItemAtOffice')
+  itemAtOffice,
+  unknown,
+}
 
-  /// Yerel bildirimin başlığı.
-  String get title => switch (this) {
-        NotificationType.itemApproved => 'İlanın yayında',
-        NotificationType.itemRejected => 'İlanın reddedildi',
-        NotificationType.claimReceived => 'Yeni talep',
-        NotificationType.claimApproved => 'Talebin onaylandı',
-        NotificationType.claimRejected => 'Talebin reddedildi',
-        NotificationType.messageReceived => 'Yeni mesaj',
-        NotificationType.other => 'Kampüs Kayıp Eşya',
-      };
+/// Web API enum'ları metin olarak ve büyük harfle başlayarak taşır
+/// (`Lost`, `Published`). Sorgu parametresi ve istek gövdesi için.
+extension ApiEnumName on Enum {
+  String get apiValue => '${name[0].toUpperCase()}${name.substring(1)}';
+}
+
+/// API'den gelen metni enum'a çevirir; büyük/küçük harf duyarsız.
+T enumFromApi<T extends Enum>(List<T> values, Object? raw) {
+  final text = raw?.toString().toLowerCase();
+  return values.firstWhere(
+    (v) => v.name.toLowerCase() == text,
+    orElse: () => throw FormatException('Bilinmeyen değer: $raw'),
+  );
 }

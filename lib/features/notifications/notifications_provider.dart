@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers/auth_provider.dart';
+import '../../app/providers/chat_providers.dart';
 import '../../app/providers/core_providers.dart';
 import '../../data/models/models.dart';
 import 'local_notifier.dart';
@@ -103,9 +104,14 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
   }
 
   Future<void> _notify(
-    List<AppNotification> fresh,
+    Iterable<AppNotification> fresh,
     List<AppNotification> all,
   ) async {
+    // Ekranda açık olan sohbetin mesajı için telefonda ayrıca bildirim yok.
+    final open = ref.read(chatServiceProvider).activeClaimId;
+    if (open != null) {
+      fresh = [for (final n in fresh) if (n.linkUrl != '/claims/$open/chat') n];
+    }
     if (fresh.isEmpty) return;
     final unread = all.where((n) => !n.isRead).length;
     final local = ref.read(localNotifierProvider);

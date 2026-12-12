@@ -112,11 +112,18 @@ class _ExistingClaim extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        OutlinedButton.icon(
-          icon: const Icon(Icons.assignment_outlined),
-          label: const Text('Taleplerim'),
-          onPressed: () => context.push(AppRoutes.myClaims),
-        ),
+        if (claim.status == ClaimStatus.approved)
+          FilledButton.icon(
+            icon: const Icon(Icons.chat_bubble_outline),
+            label: const Text('Mesajlaş'),
+            onPressed: () => context.push(AppRoutes.chat(claim.id)),
+          )
+        else
+          OutlinedButton.icon(
+            icon: const Icon(Icons.assignment_outlined),
+            label: const Text('Taleplerim'),
+            onPressed: () => context.push(AppRoutes.myClaims),
+          ),
       ],
     );
   }

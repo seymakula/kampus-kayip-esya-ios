@@ -12,6 +12,7 @@ import '../../features/item_detail/photo_gallery_screen.dart';
 import '../../features/messages/messages_screen.dart';
 import '../../features/my_items/my_items_screen.dart';
 import '../../features/claims/claims_screen.dart';
+import '../../features/messages/chat_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/onboarding/onboarding_prefs.dart';
 import '../../features/onboarding/onboarding_screen.dart';
@@ -163,6 +164,13 @@ GoRouter createAppRouter({
         path: AppRoutes.incomingClaims,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const ClaimsScreen(initialTab: 1),
+      ),
+      GoRoute(
+        path: AppRoutes.chatPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => ChatScreen(
+          claimId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+        ),
       ),
       GoRoute(
         path: AppRoutes.settings,
