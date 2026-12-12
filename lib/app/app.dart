@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/onboarding/onboarding_prefs.dart';
+import '../features/notifications/local_notifier.dart';
+import '../features/notifications/notification_links.dart';
+import '../features/notifications/notifications_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/chat_providers.dart';
 import 'router/app_router.dart';
@@ -29,6 +34,11 @@ class _KampusKayipEsyaAppState extends ConsumerState<KampusKayipEsyaApp>
     authStatus: _authStatus,
   );
 
+  // Bildirimler: uygulama açıkken düzenli kontrol, yerel bildirime
+  // dokununca ilgili ekran.
+  Timer? _poll;
+  StreamSubscription<String>? _taps;
+
   @override
   void initState() {
     super.initState();
@@ -37,24 +47,56 @@ class _KampusKayipEsyaAppState extends ConsumerState<KampusKayipEsyaApp>
       (_, next) => _authStatus.value = next.status,
       fireImmediately: true,
     );
+    final local = ref.read(localNotifierProvider);
+    _taps = local.taps.listen((link) {
+      final route = notificationRoute(link);
+      if (route != null) _router.push(route);
+    });
+    // İzin, giriş yapılınca istenir (giriş ekranında değil).
+    local.init().then((_) {
+      if (!mounted) return;
+      ref.listenManual(authStateProvider.select((s) => s.isLoggedIn), (
+        _,
+        loggedIn,
+      ) {
+        if (loggedIn) local.requestPermission();
+      }, fireImmediately: true);
+    });
+    _poll = Timer.periodic(
+      notificationPollInterval,
+      (_) => _checkNotifications(),
+    );
+
     // Sohbet bağlantısı uygulama boyunca yaşar: girişte bağlanır, çıkışta
     // kapanır (chatServiceProvider).
     ref.listenManual(chatServiceProvider, (_, _) {});
+    // Hub "Notify": anlık bildirim listeye, rozete ve yerel bildirime.
+    ref.listenManual(chatNotificationsProvider, (_, next) {
+      if (next case AsyncData(:final value)) {
+        ref.read(notificationsProvider.notifier).receive(value);
+      }
+    });
     WidgetsBinding.instance.addObserver(this);
   }
 
-  /// Arka plandayken iOS bağlantıyı keser; ön plana dönünce yeniden bağlan.
+  /// Arka plandayken iOS bağlantıyı keser; ön plana dönünce yeniden bağlan
+  /// ve kaçırılan bildirimlere bak.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
         ref.read(authStateProvider).isLoggedIn) {
       ref.read(chatServiceProvider).ensureConnected();
+      _checkNotifications();
     }
   }
+
+  void _checkNotifications() => ref.read(notificationsProvider.notifier).poll();
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _poll?.cancel();
+    _taps?.cancel();
     _router.dispose();
     _authStatus.dispose();
     super.dispose();
