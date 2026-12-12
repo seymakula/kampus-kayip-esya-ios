@@ -74,6 +74,28 @@ enum ClaimKind {
       };
 }
 
+/// Bildirim türü (web `NotificationType`). Bilinmeyen tür uygulamayı
+/// çökertmez, [unknown] olur.
+enum NotificationType {
+  @JsonValue('ItemApproved')
+  itemApproved,
+  @JsonValue('ItemRejected')
+  itemRejected,
+  @JsonValue('ClaimReceived')
+  claimReceived,
+  @JsonValue('ClaimApproved')
+  claimApproved,
+  @JsonValue('ClaimRejected')
+  claimRejected,
+  @JsonValue('MessageReceived')
+  messageReceived,
+  @JsonValue('ItemDelivered')
+  itemDelivered,
+  @JsonValue('ItemAtOffice')
+  itemAtOffice,
+  unknown,
+}
+
 /// Web API enum'ları metin olarak ve büyük harfle başlayarak taşır
 /// (`Lost`, `Published`). Sorgu parametresi ve istek gövdesi için.
 extension ApiEnumName on Enum {

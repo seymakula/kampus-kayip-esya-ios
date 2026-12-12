@@ -117,6 +117,14 @@ class _ClaimCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
+                    if (claim.status == ClaimStatus.approved) ...[
+                      const SizedBox(height: 8),
+                      FilledButton.tonalIcon(
+                        icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                        label: const Text('Mesajlaş'),
+                        onPressed: () => context.push(AppRoutes.chat(claim.id)),
+                      ),
+                    ],
                   ],
                 ),
               ),

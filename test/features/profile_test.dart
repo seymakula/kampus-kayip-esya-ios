@@ -18,6 +18,10 @@ import 'package:kampus_kayip_esya/data/repositories/mock_claim_repository.dart';
 import '../helpers/fake_auth_repository.dart';
 import '../helpers/fake_item_repository.dart';
 
+import 'package:kampus_kayip_esya/app/providers/chat_providers.dart';
+
+import '../helpers/fake_chat_service.dart';
+
 const _keychain = {'jwt': 'kayitli', 'expiresAt': '2099-01-01T00:00:00.000Z'};
 
 class _Kullanici extends FakeAuthRepository {
@@ -50,6 +54,7 @@ Future<ProviderContainer> _pumpProfile(
   final prefs = await SharedPreferences.getInstance();
   final container = ProviderContainer(
     overrides: [
+      chatServiceProvider.overrideWithValue(FakeChatService()),
       sharedPreferencesProvider.overrideWithValue(prefs),
       authRepositoryProvider.overrideWithValue(auth ?? _Kullanici(_seyma)),
       itemRepositoryProvider.overrideWithValue(items ?? FakeItemRepository()),

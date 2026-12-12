@@ -8,6 +8,9 @@ import 'package:kampus_kayip_esya/data/repositories/mock_item_repository.dart';
 import 'package:kampus_kayip_esya/features/onboarding/onboarding_prefs.dart';
 import 'package:kampus_kayip_esya/app/app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:kampus_kayip_esya/app/providers/chat_providers.dart';
+
+import '../helpers/fake_chat_service.dart';
 
 Future<OnboardingPrefs> _prefs([Map<String, Object> values = const {}]) async {
   SharedPreferences.setMockInitialValues(values);
@@ -19,10 +22,11 @@ Future<void> _pumpApp(WidgetTester tester, OnboardingPrefs prefs) =>
     tester.pumpWidget(
       ProviderScope(
         overrides: [
+          chatServiceProvider.overrideWithValue(FakeChatService()),
           authRepositoryProvider.overrideWithValue(
-          MockAuthRepository(latency: Duration.zero),
-        ),
-        itemRepositoryProvider.overrideWithValue(
+            MockAuthRepository(latency: Duration.zero),
+          ),
+          itemRepositoryProvider.overrideWithValue(
             MockItemRepository(latency: Duration.zero),
           ),
         ],

@@ -12,6 +12,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_auth_repository.dart';
 
+import 'package:kampus_kayip_esya/app/providers/chat_providers.dart';
+
+import '../helpers/fake_chat_service.dart';
+
 Future<ProviderContainer> _pumpApp(
   WidgetTester tester,
   FakeAuthRepository repo, {
@@ -22,6 +26,7 @@ Future<ProviderContainer> _pumpApp(
   final prefs = OnboardingPrefs(await SharedPreferences.getInstance());
   final container = ProviderContainer(
     overrides: [
+      chatServiceProvider.overrideWithValue(FakeChatService()),
       authRepositoryProvider.overrideWithValue(repo),
       itemRepositoryProvider.overrideWithValue(
         MockItemRepository(latency: Duration.zero),
@@ -90,6 +95,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            chatServiceProvider.overrideWithValue(FakeChatService()),
             authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
             itemRepositoryProvider.overrideWithValue(
               MockItemRepository(latency: Duration.zero),

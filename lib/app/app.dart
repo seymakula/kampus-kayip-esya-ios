@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/onboarding/onboarding_prefs.dart';
 import 'providers/auth_provider.dart';
+import 'providers/chat_providers.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 
@@ -17,7 +18,8 @@ class KampusKayipEsyaApp extends ConsumerStatefulWidget {
   ConsumerState<KampusKayipEsyaApp> createState() => _KampusKayipEsyaAppState();
 }
 
-class _KampusKayipEsyaAppState extends ConsumerState<KampusKayipEsyaApp> {
+class _KampusKayipEsyaAppState extends ConsumerState<KampusKayipEsyaApp>
+    with WidgetsBindingObserver {
   // Router'ın dinlediği oturum durumu; Riverpod'dan buraya aktarılır.
   final _authStatus = ValueNotifier(AuthStatus.unknown);
 
@@ -35,10 +37,24 @@ class _KampusKayipEsyaAppState extends ConsumerState<KampusKayipEsyaApp> {
       (_, next) => _authStatus.value = next.status,
       fireImmediately: true,
     );
+    // Sohbet bağlantısı uygulama boyunca yaşar: girişte bağlanır, çıkışta
+    // kapanır (chatServiceProvider).
+    ref.listenManual(chatServiceProvider, (_, _) {});
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Arka plandayken iOS bağlantıyı keser; ön plana dönünce yeniden bağlan.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        ref.read(authStateProvider).isLoggedIn) {
+      ref.read(chatServiceProvider).ensureConnected();
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _router.dispose();
     _authStatus.dispose();
     super.dispose();
