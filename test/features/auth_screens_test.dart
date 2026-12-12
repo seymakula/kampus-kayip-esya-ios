@@ -11,6 +11,9 @@ import 'package:kampus_kayip_esya/data/repositories/mock_auth_repository.dart';
 import 'package:kampus_kayip_esya/data/repositories/mock_item_repository.dart';
 import 'package:kampus_kayip_esya/features/onboarding/onboarding_prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:kampus_kayip_esya/app/providers/chat_providers.dart';
+
+import '../helpers/fake_chat_service.dart';
 
 Future<void> _pumpAt(
   WidgetTester tester,
@@ -28,6 +31,7 @@ Future<void> _pumpAt(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        chatServiceProvider.overrideWithValue(FakeChatService()),
         itemRepositoryProvider.overrideWithValue(
           MockItemRepository(latency: Duration.zero),
         ),
@@ -48,6 +52,7 @@ Future<void> _pumpSignedOutApp(WidgetTester tester) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        chatServiceProvider.overrideWithValue(FakeChatService()),
         authRepositoryProvider.overrideWithValue(
           MockAuthRepository(latency: Duration.zero),
         ),

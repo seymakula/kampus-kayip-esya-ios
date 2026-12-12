@@ -119,14 +119,16 @@ final mockClaims = <Claim>[
   Claim(id: 3, status: ClaimStatus.pending, itemId: 3, itemTitle: 'AirPods kutusu', itemStatus: ItemStatus.published, verificationQuestion: 'Kutunun arkasında ne yazıyor / ne çıkartması var?', verificationAnswer: 'Arkasında küçük bir ay çıkartması var', message: 'Dün öğleden sonra B blokta düşürmüş olabilirim.', claimantName: 'Şeyma K.', isMine: true, createdAt: _ago(hours: 6)),
 ];
 
+/// Mock kullanıcı ("Şeyma Kula", id `u1`) ile Mehmet D. arasındaki sohbet
+/// (onaylı talep 2).
 final mockMessages = <Message>[
-  Message(id: 1, claimId: 2, senderId: 4, content: 'Merhaba, çanta bende olabilir mi diye yazdım.', sentAt: _ago(days: 3, hours: 5), isRead: true),
-  Message(id: 2, claimId: 2, senderId: 1, content: 'Evet, ön cepteki powerbank doğru. Yarın 12:00 gibi yemekhane önünde buluşalım mı?', sentAt: _ago(days: 3, hours: 4), isRead: true),
-  Message(id: 3, claimId: 2, senderId: 4, content: 'Olur, teşekkürler!', sentAt: _ago(days: 3, hours: 3)),
+  Message(id: 1, claimId: 2, senderId: 'u4', senderName: 'Mehmet D.', text: 'Merhaba, çanta bende olabilir mi diye yazdım.', sentAt: _ago(days: 3, hours: 5)),
+  Message(id: 2, claimId: 2, senderId: 'u1', senderName: 'Şeyma K.', text: 'Evet, ön cepteki powerbank doğru. Yarın 12:00 gibi yemekhane önünde buluşalım mı?', sentAt: _ago(days: 3, hours: 4)),
+  Message(id: 3, claimId: 2, senderId: 'u4', senderName: 'Mehmet D.', text: 'Olur, teşekkürler!', sentAt: _ago(days: 3, hours: 3)),
 ];
 
 final mockNotifications = <AppNotification>[
-  AppNotification(id: 1, content: 'Elif Y. "Öğrenci kimlik kartı" ilanınız için talep gönderdi.', linkUrl: '/items/4', createdAt: _ago(days: 1)),
-  AppNotification(id: 2, content: 'Mehmet D. size yeni bir mesaj gönderdi.', linkUrl: '/claims/2/chat', createdAt: _ago(days: 3, hours: 3)),
-  AppNotification(id: 3, content: '"Yeşil çelik termos" ilanınız yayınlandı.', linkUrl: '/items/5', isRead: true, createdAt: _ago(days: 2)),
+  AppNotification(id: 1, type: NotificationType.claimReceived, content: 'Elif Y. "Öğrenci kimlik kartı" ilanınız için talep gönderdi.', linkUrl: '/items/4', createdAt: _ago(days: 1)),
+  AppNotification(id: 2, type: NotificationType.messageReceived, content: 'Mehmet D.: Olur, teşekkürler!', linkUrl: '/claims/2/chat', createdAt: _ago(days: 3, hours: 3)),
+  AppNotification(id: 3, type: NotificationType.itemApproved, content: '"Yeşil çelik termos" ilanınız yayınlandı.', linkUrl: '/items/5', isRead: true, createdAt: _ago(days: 2)),
 ];

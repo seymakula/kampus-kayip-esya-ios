@@ -206,6 +206,14 @@ class _IncomingClaimCard extends StatelessWidget {
                 '${claim.status.label}: ${formatDateTime(decided)}',
                 style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
               ),
+              if (claim.status == ClaimStatus.approved) ...[
+                const SizedBox(height: 8),
+                FilledButton.tonalIcon(
+                  icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                  label: const Text('Mesajlaş'),
+                  onPressed: () => context.push(AppRoutes.chat(claim.id)),
+                ),
+              ],
             ],
           ],
         ),

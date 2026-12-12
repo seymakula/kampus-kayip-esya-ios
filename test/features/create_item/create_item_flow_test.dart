@@ -15,6 +15,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 
+import 'package:kampus_kayip_esya/app/providers/chat_providers.dart';
+
+import '../../helpers/fake_chat_service.dart';
+
 class _FakePhotos implements PhotoSource {
   @override
   Future<String?> takePhoto() async =>
@@ -79,6 +83,7 @@ Future<void> _pumpCreate(
     ProviderScope(
       retry: (_, _) => null,
       overrides: [
+        chatServiceProvider.overrideWithValue(FakeChatService()),
         sharedPreferencesProvider.overrideWithValue(prefs),
         authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
         itemRepositoryProvider.overrideWithValue(repo),

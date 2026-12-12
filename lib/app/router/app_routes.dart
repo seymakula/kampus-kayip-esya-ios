@@ -16,6 +16,10 @@ abstract final class AppRoutes {
 
   static const notifications = '/notifications';
 
+  /// Sohbet; bildirimlerdeki `linkUrl` ile aynı biçim.
+  static const chatPattern = '/claims/:id/chat';
+  static String chat(int claimId) => '/claims/$claimId/chat';
+
   /// Talepler ekranı, "Taleplerim" sekmesi ("Bu benim" sonrası).
   static const myClaims = '/claims/mine';
 
