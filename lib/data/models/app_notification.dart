@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'enums.dart';
+
 part 'app_notification.freezed.dart';
 part 'app_notification.g.dart';
 
@@ -7,9 +9,13 @@ part 'app_notification.g.dart';
 abstract class AppNotification with _$AppNotification {
   const factory AppNotification({
     required int id,
+    @JsonKey(unknownEnumValue: NotificationType.other)
+    @Default(NotificationType.other)
+    NotificationType type,
     required String content,
 
-    /// `/items/{id}` veya `/claims/{id}/chat`.
+    /// Web adresi: `/items/{id}`, `/gelen-talepler`, `/taleplerim`,
+    /// `/claims/{id}/chat`. Uygulamadaki karşılığı [notificationRoute].
     String? linkUrl,
     @Default(false) bool isRead,
     required DateTime createdAt,

@@ -88,3 +88,32 @@ T enumFromApi<T extends Enum>(List<T> values, Object? raw) {
     orElse: () => throw FormatException('Bilinmeyen değer: $raw'),
   );
 }
+
+/// Bildirim türü (web `NotificationType`). Bilinmeyen yeni bir tür
+/// gelirse [other] olur; uygulama çökmez.
+enum NotificationType {
+  @JsonValue('ItemApproved')
+  itemApproved,
+  @JsonValue('ItemRejected')
+  itemRejected,
+  @JsonValue('ClaimReceived')
+  claimReceived,
+  @JsonValue('ClaimApproved')
+  claimApproved,
+  @JsonValue('ClaimRejected')
+  claimRejected,
+  @JsonValue('MessageReceived')
+  messageReceived,
+  other;
+
+  /// Yerel bildirimin başlığı.
+  String get title => switch (this) {
+        NotificationType.itemApproved => 'İlanın yayında',
+        NotificationType.itemRejected => 'İlanın reddedildi',
+        NotificationType.claimReceived => 'Yeni talep',
+        NotificationType.claimApproved => 'Talebin onaylandı',
+        NotificationType.claimRejected => 'Talebin reddedildi',
+        NotificationType.messageReceived => 'Yeni mesaj',
+        NotificationType.other => 'Kampüs Kayıp Eşya',
+      };
+}

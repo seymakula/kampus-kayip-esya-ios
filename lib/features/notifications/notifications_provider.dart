@@ -1,0 +1,134 @@
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/providers/auth_provider.dart';
+import '../../app/providers/core_providers.dart';
+import '../../data/models/models.dart';
+import 'local_notifier.dart';
+
+/// Uygulama açıkken bildirimler bu aralıkla kontrol edilir.
+const notificationPollInterval = Duration(seconds: 30);
+
+/// Bir kontrolde en fazla bu kadar yerel bildirim gösterilir.
+const _maxLocalPerPoll = 3;
+
+/// Kullanıcının bildirimleri, en yeni önce. Giriş yapılmamışsa boş.
+///
+/// Yeni bildirim iki yoldan gelir: [poll] (düzenli kontrol) ve [receive]
+/// (SignalR "Notify" olayı). İkisinde de yalnızca daha önce görülmemiş,
+/// okunmamış bildirimler için telefonda yerel bildirim gösterilir.
+class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
+  /// Görülen en büyük bildirim numarası; bunun üstündekiler "yeni".
+  /// İlk yüklemede eskiler için bildirim gösterilmesin diye tutulur.
+  int? _lastSeenId;
+
+  @override
+  Future<List<AppNotification>> build() async {
+    final userId = ref.watch(authStateProvider.select((s) => s.user?.id));
+    _lastSeenId = null;
+    if (userId == null) return const [];
+    final list = await ref
+        .read(notificationRepositoryProvider)
+        .getNotifications();
+    _lastSeenId = _maxId(list);
+    return list;
+  }
+
+  /// Sunucuya sorar; yeni okunmamış bildirim varsa liste güncellenir ve
+  /// yerel bildirim gösterilir. Ağ hatası sessizce geçilir.
+  Future<void> poll() async {
+    if (!ref.read(authStateProvider).isLoggedIn) return;
+    final List<AppNotification> list;
+    try {
+      list = await ref.read(notificationRepositoryProvider).getNotifications();
+    } catch (_) {
+      return;
+    }
+    if (!ref.mounted) return;
+    final last = _lastSeenId;
+    final fresh = last == null
+        ? const <AppNotification>[]
+        : list.where((n) => n.id > last && !n.isRead).toList();
+    _lastSeenId = max(last ?? 0, _maxId(list));
+    state = AsyncData(list);
+    await _notify(fresh, list);
+  }
+
+  /// SignalR "Notify" olayıyla anlık gelen bildirim.
+  /// Hafta 7 (Şeyma): hub bağlantısı `Notify` aldığında bunu çağırır.
+  Future<void> receive(AppNotification notification) async {
+    final list = state.value ?? const <AppNotification>[];
+    if (list.any((n) => n.id == notification.id)) return;
+    final isNew = notification.id > (_lastSeenId ?? 0);
+    _lastSeenId = max(_lastSeenId ?? 0, notification.id);
+    final updated = [notification, ...list];
+    state = AsyncData(updated);
+    if (isNew && !notification.isRead) await _notify([notification], updated);
+  }
+
+  Future<void> markRead(AppNotification notification) async {
+    if (notification.isRead) return;
+    _replace(notification.id, (n) => n.copyWith(isRead: true));
+    try {
+      await ref.read(notificationRepositoryProvider).markRead(notification.id);
+    } catch (_) {
+      // Sunucu kaydedemediyse gerçek durumu yeniden al.
+      await refresh();
+    }
+  }
+
+  Future<void> markAllRead() async {
+    final list = state.value;
+    if (list == null) return;
+    state = AsyncData([for (final n in list) n.copyWith(isRead: true)]);
+    try {
+      await ref.read(notificationRepositoryProvider).markAllRead();
+    } catch (_) {
+      await refresh();
+    }
+  }
+
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    try {
+      await future;
+    } catch (_) {}
+  }
+
+  void _replace(int id, AppNotification Function(AppNotification) change) {
+    final list = state.value;
+    if (list == null) return;
+    state = AsyncData([for (final n in list) n.id == id ? change(n) : n]);
+  }
+
+  Future<void> _notify(
+    List<AppNotification> fresh,
+    List<AppNotification> all,
+  ) async {
+    if (fresh.isEmpty) return;
+    final unread = all.where((n) => !n.isRead).length;
+    final local = ref.read(localNotifierProvider);
+    // En eskiden yeniye; çok sayıda birikmişse yalnızca en yeniler.
+    for (final n in fresh.take(_maxLocalPerPoll).toList().reversed) {
+      await local.show(n, badge: unread);
+    }
+  }
+
+  static int _maxId(List<AppNotification> list) =>
+      list.fold(0, (m, n) => max(m, n.id));
+}
+
+/// Otomatik yeniden deneme yok: [poll] zaten düzenli olarak yeniden sorar.
+final notificationsProvider =
+    AsyncNotifierProvider<NotificationsNotifier, List<AppNotification>>(
+      NotificationsNotifier.new,
+      retry: (_, _) => null,
+    );
+
+/// Zil rozetindeki sayı.
+final unreadNotificationCountProvider = Provider<int>(
+  (ref) =>
+      ref.watch(notificationsProvider).value?.where((n) => !n.isRead).length ??
+      0,
+);

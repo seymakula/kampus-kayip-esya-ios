@@ -9,6 +9,7 @@ import '../../shared/widgets/tag_badge.dart';
 import '../search/active_filter_chips.dart';
 import '../search/filter_sheet.dart';
 import '../search/search_providers.dart';
+import '../notifications/notifications_provider.dart';
 import 'item_list_provider.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -16,6 +17,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadNotificationCountProvider);
     final filter = ref.watch(homeFilterProvider);
     final notifier = ref.read(homeFilterProvider.notifier);
     final filterCount = filter.sheetFilterCount;
@@ -55,8 +57,14 @@ class HomeScreen extends ConsumerWidget {
               },
             ),
             IconButton(
-              tooltip: 'Bildirimler',
-              icon: const Icon(Icons.notifications_outlined),
+              tooltip: unread == 0
+                  ? 'Bildirimler'
+                  : 'Bildirimler, $unread okunmamış',
+              icon: Badge(
+                isLabelVisible: unread > 0,
+                label: Text(unread > 9 ? '9+' : '$unread'),
+                child: const Icon(Icons.notifications_outlined),
+              ),
               onPressed: () => context.push(AppRoutes.notifications),
             ),
           ],

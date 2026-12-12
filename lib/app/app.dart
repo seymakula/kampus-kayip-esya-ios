@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/onboarding/onboarding_prefs.dart';
+import '../features/notifications/local_notifier.dart';
+import '../features/notifications/notification_links.dart';
+import '../features/notifications/notifications_provider.dart';
 import 'providers/auth_provider.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
@@ -27,6 +32,12 @@ class _KampusKayipEsyaAppState extends ConsumerState<KampusKayipEsyaApp> {
     authStatus: _authStatus,
   );
 
+  // Bildirimler: uygulama açıkken düzenli kontrol, öne gelince kontrol,
+  // yerel bildirime dokununca ilgili ekran.
+  Timer? _poll;
+  StreamSubscription<String>? _taps;
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
@@ -35,10 +46,36 @@ class _KampusKayipEsyaAppState extends ConsumerState<KampusKayipEsyaApp> {
       (_, next) => _authStatus.value = next.status,
       fireImmediately: true,
     );
+
+    final local = ref.read(localNotifierProvider);
+    _taps = local.taps.listen((link) {
+      final route = notificationRoute(link);
+      if (route != null) _router.push(route);
+    });
+    // İzin, giriş yapılınca istenir (giriş ekranında değil).
+    local.init().then((_) {
+      if (!mounted) return;
+      ref.listenManual(authStateProvider.select((s) => s.isLoggedIn), (
+        _,
+        loggedIn,
+      ) {
+        if (loggedIn) local.requestPermission();
+      }, fireImmediately: true);
+    });
+    _poll = Timer.periodic(
+      notificationPollInterval,
+      (_) => _checkNotifications(),
+    );
+    _lifecycle = AppLifecycleListener(onResume: _checkNotifications);
   }
+
+  void _checkNotifications() => ref.read(notificationsProvider.notifier).poll();
 
   @override
   void dispose() {
+    _poll?.cancel();
+    _taps?.cancel();
+    _lifecycle.dispose();
     _router.dispose();
     _authStatus.dispose();
     super.dispose();

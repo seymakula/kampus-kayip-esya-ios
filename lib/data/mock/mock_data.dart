@@ -126,7 +126,7 @@ final mockMessages = <Message>[
 ];
 
 final mockNotifications = <AppNotification>[
-  AppNotification(id: 1, content: 'Elif Y. "Öğrenci kimlik kartı" ilanınız için talep gönderdi.', linkUrl: '/items/4', createdAt: _ago(days: 1)),
-  AppNotification(id: 2, content: 'Mehmet D. size yeni bir mesaj gönderdi.', linkUrl: '/claims/2/chat', createdAt: _ago(days: 3, hours: 3)),
-  AppNotification(id: 3, content: '"Yeşil çelik termos" ilanınız yayınlandı.', linkUrl: '/items/5', isRead: true, createdAt: _ago(days: 2)),
+  AppNotification(id: 1, type: NotificationType.claimReceived, content: '"Öğrenci kimlik kartı" ilanınıza bir sahiplenme talebi geldi.', linkUrl: '/gelen-talepler', createdAt: _ago(days: 1)),
+  AppNotification(id: 2, type: NotificationType.messageReceived, content: 'Mehmet D.: Yarın 12:00 gibi yemekhane önünde buluşalım mı?', linkUrl: '/claims/2/chat', createdAt: _ago(days: 3, hours: 3)),
+  AppNotification(id: 3, type: NotificationType.itemApproved, content: '"Yeşil çelik termos" ilanınız onaylandı ve yayına alındı.', linkUrl: '/items/5', isRead: true, createdAt: _ago(days: 2)),
 ];

@@ -8,12 +8,15 @@ import '../../data/api/auth_interceptor.dart';
 import '../../data/repositories/api_auth_repository.dart';
 import '../../data/repositories/api_claim_repository.dart';
 import '../../data/repositories/api_item_repository.dart';
+import '../../data/repositories/api_notification_repository.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/claim_repository.dart';
 import '../../data/repositories/item_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../data/repositories/mock_claim_repository.dart';
 import '../../data/repositories/mock_item_repository.dart';
+import '../../data/repositories/mock_notification_repository.dart';
+import '../../data/repositories/notification_repository.dart';
 import '../config.dart';
 import 'auth_provider.dart';
 
@@ -76,6 +79,12 @@ final itemRepositoryProvider = Provider<ItemRepository>(
   (ref) => useMockData
       ? MockItemRepository()
       : ApiItemRepository(ref.watch(apiClientProvider)),
+);
+
+final notificationRepositoryProvider = Provider<NotificationRepository>(
+  (ref) => useMockData
+      ? MockNotificationRepository()
+      : ApiNotificationRepository(ref.watch(apiClientProvider)),
 );
 
 final claimRepositoryProvider = Provider<ClaimRepository>(
