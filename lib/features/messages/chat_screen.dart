@@ -7,6 +7,7 @@ import '../../app/router/app_routes.dart';
 import '../../app/theme/app_colors.dart';
 import '../../data/chat/chat_service.dart';
 import '../../shared/widgets/async_value_view.dart';
+import '../../shared/widgets/skeleton.dart';
 import 'chat_controller.dart';
 import 'conversations_provider.dart';
 import 'widgets/message_bubble.dart';
@@ -109,6 +110,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           Expanded(
             child: AsyncValueView(
               value: chat,
+              loading: const ChatSkeleton(),
               onRetry: () =>
                   ref.invalidate(chatControllerProvider(widget.claimId)),
               data: (state) => state.entries.isEmpty

@@ -66,6 +66,12 @@ class SignalRChatService implements ChatService {
     final token = await readToken();
     if (token == null || token.isEmpty) return;
 
+    // Önceki bağlantı hâlâ yeniden bağlanmayı bekliyor olabilir; iki
+    // bağlantı açık kalmasın.
+    final old = _hub;
+    _hub = null;
+    if (old != null) unawaited(old.stop().catchError((_) {}));
+
     final hub = HubConnectionBuilder()
         .withUrl(
           '$baseUrl/hubs/chat',
@@ -84,9 +90,12 @@ class SignalRChatService implements ChatService {
       final notification = _decode(args, AppNotification.fromJson);
       if (notification != null) _notifications.add(notification);
     });
-    hub.onreconnecting(({error}) => _setStatus(ChatStatus.reconnecting));
+    hub.onreconnecting(({error}) {
+      if (identical(_hub, hub)) _setStatus(ChatStatus.reconnecting);
+    });
     // Yeniden bağlanan bağlantı eski gruplarda değildir.
     hub.onreconnected(({connectionId}) async {
+      if (!identical(_hub, hub)) return;
       _setStatus(ChatStatus.connected);
       await _rejoin();
     });

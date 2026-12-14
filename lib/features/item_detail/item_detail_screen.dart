@@ -6,6 +6,7 @@ import '../../app/router/app_routes.dart';
 import '../../data/models/models.dart';
 import '../../shared/utils/date_format.dart';
 import '../../shared/widgets/async_value_view.dart';
+import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/tag_badge.dart';
 import '../claims/claim_bar.dart';
 import 'item_detail_provider.dart';
@@ -25,6 +26,7 @@ class ItemDetailScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('İlan Detayı')),
       body: AsyncValueView(
         value: item,
+        loading: const ItemDetailSkeleton(),
         onRetry: () => ref.invalidate(itemDetailProvider(itemId)),
         data: (item) => RefreshIndicator(
           onRefresh: () async {

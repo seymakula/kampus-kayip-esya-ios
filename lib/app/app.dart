@@ -10,7 +10,11 @@ import '../features/notifications/local_notifier.dart';
 import '../features/notifications/notification_links.dart';
 import '../features/notifications/notifications_provider.dart';
 import 'providers/auth_provider.dart';
+import '../shared/widgets/offline_banner.dart';
 import 'providers/chat_providers.dart';
+import 'providers/connectivity_provider.dart';
+import 'providers/theme_mode_provider.dart';
+import 'refresh_on_reconnect.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 
@@ -76,6 +80,12 @@ class _KampusKayipEsyaAppState extends ConsumerState<KampusKayipEsyaApp>
         ref.read(notificationsProvider.notifier).receive(value);
       }
     });
+    // Bağlantı geri gelince açık ekranlar kendiliğinden tazelenir.
+    ref.listenManual(onlineProvider, (previous, next) {
+      if (previous?.value == false && next.value == true) {
+        refreshOnReconnect(ref);
+      }
+    });
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -109,7 +119,13 @@ class _KampusKayipEsyaAppState extends ConsumerState<KampusKayipEsyaApp>
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: ref.watch(themeModeProvider),
+      builder: (context, child) => Consumer(
+        builder: (context, ref, _) => OfflineBannerHost(
+          offline: ref.watch(onlineProvider).value == false,
+          child: child!,
+        ),
+      ),
       routerConfig: _router,
       // Tarih seçici, metin seçme menüsü gibi sistem metinleri Türkçe.
       locale: const Locale('tr'),

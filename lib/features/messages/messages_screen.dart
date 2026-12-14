@@ -8,6 +8,7 @@ import '../../app/theme/app_colors.dart';
 import '../../shared/utils/date_format.dart';
 import '../../shared/utils/names.dart';
 import '../../shared/widgets/async_value_view.dart';
+import '../../shared/widgets/skeleton.dart';
 import 'conversations_provider.dart';
 
 /// Mesajlar sekmesi: onaylı taleplerin sohbetleri.
@@ -22,6 +23,7 @@ class MessagesScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Mesajlar')),
       body: AsyncValueView(
         value: conversations,
+        loading: const RowsSkeleton(),
         onRetry: () => ref.invalidate(conversationsProvider),
         isEmpty: (list) => list.isEmpty,
         emptyIcon: Icons.forum_outlined,

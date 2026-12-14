@@ -8,6 +8,7 @@ import '../../app/theme/app_colors.dart';
 import '../../data/models/models.dart';
 import '../../shared/utils/date_format.dart';
 import '../../shared/widgets/async_value_view.dart';
+import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/tag_badge.dart';
 import 'claim_providers.dart';
 
@@ -21,6 +22,7 @@ class MyClaimsList extends ConsumerWidget {
     final claims = ref.watch(myClaimsProvider);
     return AsyncValueView(
       value: claims,
+      loading: const CompactCardsSkeleton(),
       onRetry: () => ref.invalidate(myClaimsProvider),
       isEmpty: (list) => list.isEmpty,
       emptyIcon: Icons.assignment_outlined,

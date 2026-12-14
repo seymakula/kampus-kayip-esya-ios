@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/config.dart';
 import '../../app/providers/core_providers.dart';
+import '../../app/providers/theme_mode_provider.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -15,7 +16,7 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         children: const [
           _SectionTitle('Görünüm'),
-          _ThemePlaceholder(),
+          _ThemePicker(),
           // Yalnızca debug derlemede: gösterimde ağ değişirse IP buradan girilir.
           if (kDebugMode) ...[
             Divider(),
@@ -48,14 +49,15 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// Hafta 8 (Şeyma): Sistem / Açık / Koyu seçimi çalışacak ve kalıcı olacak.
-class _ThemePlaceholder extends StatelessWidget {
-  const _ThemePlaceholder();
+/// Sistem / Açık / Koyu; seçim hemen uygulanır ve telefonda saklanır.
+class _ThemePicker extends ConsumerWidget {
+  const _ThemePicker();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(themeModeProvider);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -67,15 +69,17 @@ class _ThemePlaceholder extends StatelessWidget {
                 ButtonSegment(value: ThemeMode.light, label: Text('Açık')),
                 ButtonSegment(value: ThemeMode.dark, label: Text('Koyu')),
               ],
-              selected: const {ThemeMode.system},
-              onSelectionChanged: null,
+              selected: {mode},
+              onSelectionChanged: (s) =>
+                  ref.read(themeModeProvider.notifier).set(s.single),
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            'Şimdilik telefonun ayarını izliyor; tema seçimi yakında.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          Text(switch (mode) {
+            ThemeMode.system => 'Telefonun ayarını izler.',
+            ThemeMode.light => 'Her zaman açık tema.',
+            ThemeMode.dark => 'Her zaman koyu tema.',
+          }, style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
     );

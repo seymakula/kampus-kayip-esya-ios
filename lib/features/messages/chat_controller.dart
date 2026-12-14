@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers/auth_provider.dart';
 import '../../app/providers/chat_providers.dart';
+import '../../app/providers/connectivity_provider.dart';
 import '../../data/api/app_exception.dart';
+import '../../data/chat/chat_service.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/message_repository.dart';
 import 'conversations_provider.dart';
@@ -105,6 +107,19 @@ class ChatController extends AsyncNotifier<ChatState> {
       }
     });
     ref.onDispose(() => service.leaveClaim(claimId));
+    // Bağlantı yokken yazılan mesajlar hub'dan tekrar gelmez; geçmişten alınır.
+    ref.listen(chatStatusProvider, (previous, next) {
+      if (previous?.value != null &&
+          previous?.value != ChatStatus.connected &&
+          next.value == ChatStatus.connected) {
+        _catchUp();
+      }
+    });
+    ref.listen(onlineProvider, (previous, next) {
+      if (previous?.value == false && next.value == true) {
+        state.hasValue ? _catchUp() : ref.invalidateSelf();
+      }
+    });
 
     final history = await _repo.getHistory(claimId);
 
@@ -140,6 +155,43 @@ class ChatController extends AsyncNotifier<ChatState> {
     }
     if (ref.mounted && ref.exists(conversationsProvider)) {
       ref.read(conversationsProvider.notifier).markRead(claimId);
+    }
+  }
+
+  /// Son mesajları yeniden ister, eksik olanları ekler. Gönderilemeyen
+  /// mesajlar listede kalır.
+  Future<void> _catchUp() async {
+    if (!state.hasValue) return;
+    try {
+      final latest = await _repo.getHistory(claimId);
+      if (!ref.mounted) return;
+      final before = state.requireValue;
+      // Bir sayfadan çok mesaj kaçtıysa arada boşluk kalmasın: son sayfadan
+      // başlanır, eskiler yukarı kaydırınca yüklenir.
+      if (latest.length >= MessageRepository.pageSize &&
+          !latest.any((m) => before.entries.any((e) => e.key == m.id))) {
+        state = AsyncData(
+          ChatState(
+            entries: before.entries.where((e) => e.message == null).toList(),
+            hasMore: true,
+          ),
+        );
+      }
+      for (final m in latest) {
+        _onIncoming(m);
+      }
+      final merged = state.requireValue;
+      state = AsyncData(
+        merged.copyWith(
+          entries: [
+            ...merged.entries.where((e) => e.message != null).toList()
+              ..sort((a, b) => a.sentAt.compareTo(b.sentAt)),
+            ...merged.entries.where((e) => e.message == null),
+          ],
+        ),
+      );
+    } catch (e) {
+      debugPrint('Eksik mesajlar alınamadı: $e');
     }
   }
 

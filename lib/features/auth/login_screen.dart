@@ -112,8 +112,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   ],
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                // Yazı büyütülünce düğme alt satıra iner, taşmaz.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     const Text('Hesabın yok mu?'),
                     TextButton(
