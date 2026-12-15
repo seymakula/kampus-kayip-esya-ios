@@ -16,6 +16,9 @@ abstract final class AppRoutes {
 
   static const notifications = '/notifications';
 
+  /// İlanların bina bina harita görünümü (ana sayfadaki harita düğmesi).
+  static const map = '/map';
+
   /// Sohbet; bildirimlerdeki `linkUrl` ile aynı biçim.
   static const chatPattern = '/claims/:id/chat';
   static String chat(int claimId) => '/claims/$claimId/chat';

@@ -1,35 +1,81 @@
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../data/models/models.dart';
 
+/// Fotoğraf alınamamasının nedeni; ekran buna göre alternatif sunar.
+enum PhotoFailure {
+  /// Kamera izni verilmedi (iOS'ta yalnızca Ayarlar'dan açılır).
+  cameraDenied,
+
+  /// Fotoğraf arşivine erişim izni verilmedi.
+  galleryDenied,
+
+  /// Cihazda kamera yok (simülatör).
+  noCamera,
+}
+
+class PhotoSourceException implements Exception {
+  const PhotoSourceException(this.failure);
+
+  final PhotoFailure failure;
+
+  @override
+  String toString() => 'PhotoSourceException($failure)';
+}
+
 /// Kamera ve galeri. Testlerde sahtesiyle değiştirilir.
 abstract class PhotoSource {
-  /// Çekilen fotoğrafın yolu; vazgeçilirse `null`.
+  /// Çekilen fotoğrafın yolu; vazgeçilirse `null`. İzin yoksa ya da kamera
+  /// yoksa [PhotoSourceException].
   Future<String?> takePhoto();
 
-  /// Seçilen fotoğrafların yolları (en fazla [limit]).
+  /// Seçilen fotoğrafların yolları (en fazla [limit]). İzin yoksa
+  /// [PhotoSourceException].
   Future<List<String>> pickFromGallery(int limit);
+
+  /// Uygulamanın Ayarlar sayfası (izni sonradan açmak için).
+  Future<void> openSettings();
 }
 
 class ImagePickerPhotoSource implements PhotoSource {
   final _picker = ImagePicker();
 
   @override
-  Future<String?> takePhoto() async =>
-      (await _picker.pickImage(source: ImageSource.camera))?.path;
+  Future<String?> takePhoto() async {
+    try {
+      return (await _picker.pickImage(source: ImageSource.camera))?.path;
+    } on PlatformException catch (e) {
+      throw PhotoSourceException(
+        e.code == 'camera_access_denied'
+            ? PhotoFailure.cameraDenied
+            : PhotoFailure.noCamera,
+      );
+    }
+  }
 
   @override
   Future<List<String>> pickFromGallery(int limit) async {
     if (limit <= 0) return const [];
-    final files = limit == 1
-        ? [?await _picker.pickImage(source: ImageSource.gallery)]
-        : await _picker.pickMultiImage(limit: limit);
-    return [for (final f in files) f.path];
+    try {
+      final files = limit == 1
+          ? [?await _picker.pickImage(source: ImageSource.gallery)]
+          : await _picker.pickMultiImage(limit: limit);
+      return [for (final f in files) f.path];
+    } on PlatformException catch (e) {
+      if (e.code == 'photo_access_denied') {
+        throw const PhotoSourceException(PhotoFailure.galleryDenied);
+      }
+      rethrow;
+    }
   }
+
+  @override
+  Future<void> openSettings() => Geolocator.openAppSettings();
 }
 
 final photoSourceProvider = Provider<PhotoSource>(

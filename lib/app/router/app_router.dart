@@ -9,6 +9,7 @@ import '../../features/create_item/create_item_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/item_detail/item_detail_screen.dart';
 import '../../features/item_detail/photo_gallery_screen.dart';
+import '../../features/map/map_screen.dart';
 import '../../features/messages/messages_screen.dart';
 import '../../features/my_items/my_items_screen.dart';
 import '../../features/claims/claims_screen.dart';
@@ -149,6 +150,11 @@ GoRouter createAppRouter({
             ),
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.map,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const MapScreen(),
       ),
       GoRoute(
         path: AppRoutes.notifications,
