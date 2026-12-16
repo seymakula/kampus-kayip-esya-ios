@@ -8,6 +8,7 @@ import '../../app/theme/app_colors.dart';
 import '../../data/models/models.dart';
 import '../../shared/utils/date_format.dart';
 import '../../shared/widgets/async_value_view.dart';
+import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/item_photo_image.dart';
 import '../../shared/widgets/tag_badge.dart';
 import '../claims/claim_providers.dart';
@@ -51,12 +52,18 @@ class _MyItemsScreenState extends ConsumerState<MyItemsScreen> {
       appBar: AppBar(title: const Text('İlanlarım')),
       body: AsyncValueView(
         value: items,
+        loading: const CompactCardsSkeleton(),
         onRetry: () => ref.invalidate(myItemsProvider),
         isEmpty: (list) => list.isEmpty,
         emptyIcon: Icons.inventory_2_outlined,
         emptyTitle: 'Henüz ilanın yok',
         emptyMessage:
             'Kaybettiğin ya da bulduğun bir eşya için ilan açabilirsin.',
+        emptyAction: FilledButton.icon(
+          onPressed: () => context.go(AppRoutes.createItem),
+          icon: const Icon(Icons.add),
+          label: const Text('İlk ilanını aç'),
+        ),
         data: (list) {
           final shown = _status == null
               ? list

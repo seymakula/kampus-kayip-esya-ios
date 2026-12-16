@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/app_theme.dart';
 import '../../data/models/models.dart';
 import '../../shared/widgets/async_value_view.dart';
 import '../../shared/widgets/item_photo_image.dart';
@@ -49,16 +50,19 @@ class _PhotoGalleryScreenState extends ConsumerState<PhotoGalleryScreen> {
     final controller = count > 0 ? _controllerFor(count) : null;
 
     return Theme(
-      data: ThemeData.dark(useMaterial3: true),
+      // Fotoğraf her temada siyah zeminde; düğme ve metinler koyu temadan.
+      data: AppTheme.dark,
       child: Scaffold(
         backgroundColor: Colors.black,
         appBar: AppBar(
           backgroundColor: Colors.black,
+          shape: const Border(),
           leading: const CloseButton(),
           title: count > 1 ? Text('${_index + 1} / $count') : null,
         ),
         body: AsyncValueView(
           value: item,
+          loading: const Center(child: CircularProgressIndicator.adaptive()),
           isEmpty: (item) => item.photos.isEmpty,
           emptyIcon: Icons.hide_image_outlined,
           emptyTitle: 'Fotoğraf yok',

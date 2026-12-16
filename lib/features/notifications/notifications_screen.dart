@@ -6,6 +6,7 @@ import '../../app/theme/app_colors.dart';
 import '../../data/models/models.dart';
 import '../../shared/utils/date_format.dart';
 import '../../shared/widgets/async_value_view.dart';
+import '../../shared/widgets/skeleton.dart';
 import 'notification_links.dart';
 import 'notification_text.dart';
 import 'notifications_provider.dart';
@@ -32,6 +33,7 @@ class NotificationsScreen extends ConsumerWidget {
       ),
       body: AsyncValueView(
         value: notifications,
+        loading: const RowsSkeleton(),
         onRetry: notifier.refresh,
         isEmpty: (list) => list.isEmpty,
         emptyIcon: Icons.notifications_none,

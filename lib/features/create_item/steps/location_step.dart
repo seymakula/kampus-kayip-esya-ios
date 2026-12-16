@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../data/models/models.dart';
+import '../../../shared/widgets/async_value_view.dart';
 import '../../../shared/widgets/item_card.dart';
+import '../../../shared/widgets/skeleton.dart';
 import '../../search/search_providers.dart';
 import '../create_item_draft.dart';
 import '../create_item_screen.dart';
@@ -189,7 +191,10 @@ class _BuildingSheetState extends ConsumerState<_BuildingSheet> {
             ),
           ),
           Expanded(
-            child: locations.when(
+            child: AsyncValueView(
+              value: locations,
+              loading: const RowsSkeleton(),
+              onRetry: () => ref.invalidate(locationsProvider),
               data: (list) {
                 final shown = [
                   for (final l in list)
@@ -207,13 +212,6 @@ class _BuildingSheetState extends ConsumerState<_BuildingSheet> {
                   ),
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(
-                child: TextButton(
-                  onPressed: () => ref.invalidate(locationsProvider),
-                  child: const Text('Binalar yüklenemedi. Tekrar dene'),
-                ),
-              ),
             ),
           ),
         ],

@@ -92,6 +92,13 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  /// Uygulama internetsiz açıldığında token silinmeden girişe düşülür;
+  /// bağlantı gelince oturum yeniden denenir.
+  Future<void> retryRestore() async {
+    if (state.status != AuthStatus.signedOut) return;
+    if (await _hasValidToken()) await _restore();
+  }
+
   Future<void> _restore() async {
     AuthState next = const AuthState.signedOut();
     try {
@@ -106,7 +113,8 @@ class AuthNotifier extends Notifier<AuthState> {
       // Ağ hatası vb.: token silinmez, sonraki açılışta yeniden denenir.
     } finally {
       // Ne olursa olsun yükleniyor ekranında takılı kalınmaz.
-      if (ref.mounted) state = next;
+      // Bu arada kullanıcı elle giriş yaptıysa o oturum korunur.
+      if (ref.mounted && !state.isLoggedIn) state = next;
     }
   }
 

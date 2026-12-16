@@ -6,6 +6,7 @@ import 'package:kampus_kayip_esya/app/app.dart';
 import 'package:kampus_kayip_esya/app/config.dart';
 import 'package:kampus_kayip_esya/app/providers/auth_provider.dart';
 import 'package:kampus_kayip_esya/app/providers/core_providers.dart';
+import 'package:kampus_kayip_esya/app/providers/theme_mode_provider.dart';
 import 'package:kampus_kayip_esya/data/api/app_exception.dart';
 import 'package:kampus_kayip_esya/data/models/models.dart';
 import 'package:kampus_kayip_esya/features/home/item_list_provider.dart';
@@ -229,16 +230,41 @@ void main() {
 
     Finder apiField() => find.widgetWithText(TextFormField, 'API adresi');
 
-    testWidgets('tema seçimi yer tutucu: Sistem seçili, değiştirilemez', (
+    testWidgets('tema: Koyu seçilince hemen uygulanır ve saklanır', (
       tester,
     ) async {
-      await openSettings(tester);
+      final c = await openSettings(tester);
+      Brightness brightness() =>
+          Theme.of(tester.element(find.byType(SettingsScreen))).brightness;
 
-      final segmented = tester.widget<SegmentedButton<ThemeMode>>(
-        find.byType(SegmentedButton<ThemeMode>),
+      expect(c.read(themeModeProvider), ThemeMode.system);
+      expect(brightness(), Brightness.light);
+
+      await tester.tap(find.text('Koyu'));
+      await tester.pumpAndSettle();
+      expect(brightness(), Brightness.dark);
+      expect(find.text('Her zaman koyu tema.'), findsOneWidget);
+
+      // Uygulama yeniden açılınca seçim hatırlanır.
+      final prefs = await SharedPreferences.getInstance();
+      final restarted = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       );
-      expect(segmented.selected, {ThemeMode.system});
-      expect(segmented.onSelectionChanged, isNull);
+      addTearDown(restarted.dispose);
+      expect(restarted.read(themeModeProvider), ThemeMode.dark);
+    });
+
+    test('kayıtlı tema bozuksa Sistem', () async {
+      SharedPreferences.setMockInitialValues({'theme_mode': 'mor'});
+      final c = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(
+            await SharedPreferences.getInstance(),
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      expect(c.read(themeModeProvider), ThemeMode.system);
     });
 
     testWidgets('geçersiz adres reddedilir', (tester) async {
