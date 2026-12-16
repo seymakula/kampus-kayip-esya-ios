@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/claims/claim_providers.dart';
 import '../features/home/item_list_provider.dart';
 import '../features/item_detail/item_detail_provider.dart';
+import '../features/map/map_providers.dart';
 import '../features/messages/conversations_provider.dart';
 import '../features/my_items/my_items_screen.dart';
 import '../features/notifications/notifications_provider.dart';
@@ -28,6 +29,7 @@ void refreshOnReconnect(WidgetRef ref) {
   ref.invalidate(itemDetailProvider);
   ref.invalidate(categoriesProvider);
   ref.invalidate(locationsProvider);
+  ref.invalidate(mapItemsProvider);
   ref.invalidate(myItemsProvider);
   ref.invalidate(myClaimsProvider);
   ref.invalidate(incomingClaimsProvider);

@@ -29,7 +29,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>İlana galerinizden fotoğraf eklemek için fotoğraf arşivine erişilir.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Eşyanın bulunduğu binayı otomatik seçmek için konumunuz kullanılır.</string>
+	<string>Eşyanın bulunduğu binayı otomatik seçmek ve haritada nerede olduğunuzu göstermek için konumunuz kullanılır.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Geliştirme sunucusuna bağlanmak için yerel ağ kullanılır.</string>
 	<!-- YALNIZCA GELİŞTİRME: yerel ağdaki (Mac'in IP'si) API'ye düz HTTP ile

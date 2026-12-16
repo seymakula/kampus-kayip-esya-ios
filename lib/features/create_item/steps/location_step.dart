@@ -28,6 +28,9 @@ class _LocationStepState extends ConsumerState<LocationStep> {
   String? _note;
   var _offerSettings = false;
 
+  /// Konum kullanılamadı: bina listesi doğrudan önerilir.
+  var _offerList = false;
+
   Future<void> _pickFromList() async {
     final picked = await showModalBottomSheet<Location>(
       context: context,
@@ -37,7 +40,11 @@ class _LocationStepState extends ConsumerState<LocationStep> {
     );
     if (picked != null) {
       ref.read(createItemDraftProvider.notifier).setLocation(picked);
-      setState(() => _note = null);
+      setState(() {
+        _note = null;
+        _offerList = false;
+        _offerSettings = false;
+      });
     }
   }
 
@@ -46,11 +53,13 @@ class _LocationStepState extends ConsumerState<LocationStep> {
       _locating = true;
       _note = null;
       _offerSettings = false;
+      _offerList = false;
     });
     final result = await ref.read(locationServiceProvider).current();
     if (!mounted) return;
     String? note;
     var settings = false;
+    var list = true;
     switch (result) {
       case LocationFound(:final latitude, :final longitude):
         try {
@@ -61,6 +70,7 @@ class _LocationStepState extends ConsumerState<LocationStep> {
           } else {
             ref.read(createItemDraftProvider.notifier).setLocation(nearest);
             note = 'En yakın bina seçildi; gerekirse değiştirebilirsin.';
+            list = false;
           }
         } catch (_) {
           note = 'Bina listesi yüklenemedi. Tekrar dene.';
@@ -80,6 +90,7 @@ class _LocationStepState extends ConsumerState<LocationStep> {
         _locating = false;
         _note = note;
         _offerSettings = settings;
+        _offerList = list;
       });
     }
   }
@@ -136,15 +147,24 @@ class _LocationStepState extends ConsumerState<LocationStep> {
         if (_note != null) ...[
           const SizedBox(height: 8),
           Text(_note!, style: TextStyle(color: p.muted, fontSize: 13)),
-          if (_offerSettings)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () =>
-                    ref.read(locationServiceProvider).openSettings(),
-                child: const Text('Ayarları aç'),
-              ),
-            ),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (_offerList)
+                FilledButton.tonalIcon(
+                  onPressed: _pickFromList,
+                  icon: const Icon(Icons.list),
+                  label: const Text('Listeden seç'),
+                ),
+              if (_offerSettings)
+                TextButton(
+                  onPressed: () =>
+                      ref.read(locationServiceProvider).openSettings(),
+                  child: const Text('Ayarları aç'),
+                ),
+            ],
+          ),
         ],
         const SizedBox(height: 24),
         Text('Önizleme', style: theme.textTheme.titleMedium),

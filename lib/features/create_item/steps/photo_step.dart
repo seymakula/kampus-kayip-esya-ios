@@ -11,10 +11,10 @@ import '../device_services.dart';
 class PhotoStep extends ConsumerWidget {
   const PhotoStep({super.key});
 
-  void _message(BuildContext context, String text) {
+  void _message(BuildContext context, String text, {SnackBarAction? action}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+      ..showSnackBar(SnackBar(content: Text(text), action: action));
   }
 
   Future<void> _camera(BuildContext context, WidgetRef ref) async {
@@ -23,11 +23,21 @@ class PhotoStep extends ConsumerWidget {
       if (path != null) {
         ref.read(createItemDraftProvider.notifier).addPhotos([path]);
       }
-    } catch (_) {
-      // Simülatörde kamera yok; kamera izni reddedilmiş de olabilir.
-      if (context.mounted) {
-        _message(context, 'Kamera kullanılamıyor; galeriden seçebilirsin.');
+    } catch (e) {
+      if (!context.mounted) return;
+      if (e is PhotoSourceException && e.failure == PhotoFailure.cameraDenied) {
+        await _offerAlternative(context, ref, camera: true);
+        return;
       }
+      // Simülatörde kamera yok: galeriye tek dokunuşla geçilir.
+      _message(
+        context,
+        'Kamera kullanılamıyor; galeriden seçebilirsin.',
+        action: SnackBarAction(
+          label: 'Galeri',
+          onPressed: () => _gallery(context, ref),
+        ),
+      );
     }
   }
 
@@ -39,6 +49,8 @@ class PhotoStep extends ConsumerWidget {
       if (added < paths.length && context.mounted) {
         _message(context, 'En fazla $maxPhotos fotoğraf eklenebilir.');
       }
+    } on PhotoSourceException {
+      if (context.mounted) await _offerAlternative(context, ref, camera: false);
     } catch (_) {
       if (context.mounted) {
         _message(
@@ -46,6 +58,32 @@ class PhotoStep extends ConsumerWidget {
           'Galeriye erişilemedi. Ayarlar\'dan izin verebilirsin.',
         );
       }
+    }
+  }
+
+  /// İzin reddedilince akış tıkanmaz: diğer kaynak, Ayarlar ya da
+  /// fotoğrafsız devam (fotoğraf isteğe bağlı).
+  Future<void> _offerAlternative(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool camera,
+  }) async {
+    final choice = await showModalBottomSheet<_Alternative>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => _PermissionSheet(camera: camera),
+    );
+    if (!context.mounted) return;
+    switch (choice) {
+      case _Alternative.gallery:
+        await _gallery(context, ref);
+      case _Alternative.camera:
+        await _camera(context, ref);
+      case _Alternative.settings:
+        await ref.read(photoSourceProvider).openSettings();
+      case null:
+        break;
     }
   }
 
@@ -202,6 +240,68 @@ class _Thumb extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+enum _Alternative { gallery, camera, settings }
+
+/// Kamera ya da galeri izni reddedildiğinde açılan seçenekler.
+class _PermissionSheet extends StatelessWidget {
+  const _PermissionSheet({required this.camera});
+
+  /// `true`: kamera izni yok (galeri önerilir); `false`: galeri izni yok.
+  final bool camera;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    // Büyük yazı boyutunda ya da küçük ekranda taşmasın diye kaydırılabilir.
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              camera ? 'Kamera izni kapalı' : 'Fotoğraf erişimi kapalı',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              camera
+                  ? 'Fotoğrafı galeriden seçebilirsin. Kamerayı kullanmak '
+                        'için Ayarlar\'dan izin ver.'
+                  : 'Fotoğrafı kamerayla çekebilir ya da Ayarlar\'dan izin '
+                        'verebilirsin. Fotoğraf eklemek isteğe bağlı.',
+              style: TextStyle(color: p.muted),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(
+                context,
+                camera ? _Alternative.gallery : _Alternative.camera,
+              ),
+              icon: Icon(
+                camera
+                    ? Icons.photo_library_outlined
+                    : Icons.photo_camera_outlined,
+              ),
+              label: Text(camera ? 'Galeriden seç' : 'Kamerayla çek'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context, _Alternative.settings),
+              child: const Text('Ayarları aç'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Fotoğrafsız devam et'),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -20,13 +20,22 @@ import 'package:kampus_kayip_esya/app/providers/chat_providers.dart';
 import '../../helpers/fake_chat_service.dart';
 
 class _FakePhotos implements PhotoSource {
-  @override
-  Future<String?> takePhoto() async =>
-      throw StateError('simülatörde kamera yok');
+  /// Varsayılan: simülatör gibi kamera yok.
+  Object cameraError = StateError('simülatörde kamera yok');
+  Object? galleryError;
+  var settingsOpened = false;
 
   @override
-  Future<List<String>> pickFromGallery(int limit) async =>
-      ['/tmp/a.jpg', '/tmp/b.jpg'].take(limit).toList();
+  Future<String?> takePhoto() async => throw cameraError;
+
+  @override
+  Future<List<String>> pickFromGallery(int limit) async {
+    if (galleryError case final e?) throw e;
+    return ['/tmp/a.jpg', '/tmp/b.jpg'].take(limit).toList();
+  }
+
+  @override
+  Future<void> openSettings() async => settingsOpened = true;
 }
 
 class _FakeLocation implements LocationService {
@@ -72,6 +81,7 @@ Future<void> _pumpCreate(
   WidgetTester tester, {
   required _RecordingRepo repo,
   required _FakeLocation location,
+  _FakePhotos? photos,
 }) async {
   SharedPreferences.setMockInitialValues({'onboarding_seen': true});
   FlutterSecureStorage.setMockInitialValues({
@@ -90,7 +100,7 @@ Future<void> _pumpCreate(
         claimRepositoryProvider.overrideWithValue(
           MockClaimRepository(latency: Duration.zero),
         ),
-        photoSourceProvider.overrideWithValue(_FakePhotos()),
+        photoSourceProvider.overrideWithValue(photos ?? _FakePhotos()),
         locationServiceProvider.overrideWithValue(location),
       ],
       child: KampusKayipEsyaApp(onboardingPrefs: OnboardingPrefs(prefs)),
@@ -272,6 +282,81 @@ void main() {
     await tester.tap(find.text('Merkez Kütüphane'));
     await tester.pumpAndSettle();
     expect(find.text('Merkez Kütüphane'), findsWidgets);
+  });
+
+  testWidgets('konum izni yoksa "Listeden seç" bina listesini açar', (
+    tester,
+  ) async {
+    await _pumpCreate(
+      tester,
+      repo: _RecordingRepo(),
+      location: _FakeLocation(const LocationServiceOff()),
+    );
+    await _fillFoundUntilLocation(tester);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Şu anki konumum'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Listeden seç'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'ring');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ring Durağı'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ring Durağı'), findsWidgets);
+    // Bina seçilince öneri kalkar.
+    expect(find.text('Listeden seç'), findsNothing);
+  });
+
+  testWidgets('kamera izni reddedilirse galeriden seçilir', (tester) async {
+    final photos = _FakePhotos()
+      ..cameraError = const PhotoSourceException(PhotoFailure.cameraDenied);
+    await _pumpCreate(
+      tester,
+      repo: _RecordingRepo(),
+      location: _FakeLocation(const LocationDenied()),
+      photos: photos,
+    );
+    await _tapVisible(tester, find.text('Bir eşya buldum'));
+    await _tapButton(tester, 'İleri');
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Kamera'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kamera izni kapalı'), findsOneWidget);
+
+    await tester.tap(find.text('Galeriden seç'));
+    await tester.pumpAndSettle();
+    expect(find.text('2/5 fotoğraf'), findsOneWidget);
+  });
+
+  testWidgets('galeri izni reddedilirse Ayarlar ya da fotoğrafsız devam', (
+    tester,
+  ) async {
+    final photos = _FakePhotos()
+      ..galleryError = const PhotoSourceException(PhotoFailure.galleryDenied);
+    await _pumpCreate(
+      tester,
+      repo: _RecordingRepo(),
+      location: _FakeLocation(const LocationDenied()),
+      photos: photos,
+    );
+    await _tapVisible(tester, find.text('Bir eşya buldum'));
+    await _tapButton(tester, 'İleri');
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Galeri'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fotoğraf erişimi kapalı'), findsOneWidget);
+    await tester.tap(find.text('Ayarları aç'));
+    await tester.pumpAndSettle();
+    expect(photos.settingsOpened, isTrue);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Galeri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fotoğrafsız devam et'));
+    await tester.pumpAndSettle();
+    expect(find.text('0/5 fotoğraf'), findsOneWidget);
+    await _tapButton(tester, 'İleri');
+    expect(find.text('Adım 3/4 · Bilgiler'), findsOneWidget);
   });
 
   testWidgets('kalıcı retde Ayarları aç önerilir', (tester) async {

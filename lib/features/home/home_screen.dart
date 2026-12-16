@@ -43,6 +43,11 @@ class HomeScreen extends ConsumerWidget {
             ],
           ),
           actions: [
+            IconButton(
+              tooltip: 'Harita',
+              icon: const Icon(Icons.map_outlined),
+              onPressed: () => context.push(AppRoutes.map),
+            ),
             // Kategori, bina, tarih; Ara ekranındaki panelin aynısı.
             IconButton(
               tooltip: 'Filtrele',
