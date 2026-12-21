@@ -20,7 +20,12 @@ class PagedItemListView extends StatelessWidget {
     this.emptyIcon = Icons.inventory_2_outlined,
     this.emptyTitle = 'İlan yok',
     this.emptyMessage = 'Yeni ilanlar burada görünecek.',
+    this.header,
   });
+
+  /// Listenin başında, ilanlarla birlikte kayan öğe (ör. bildirim izni
+  /// kartı). Sabit durmadığı için küçük ekranda listeyi sıkıştırmaz.
+  final Widget? header;
 
   final AsyncValue<PagedItems> value;
   final Future<void> Function() onRefresh;
@@ -44,9 +49,15 @@ class PagedItemListView extends StatelessWidget {
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
-          itemCount: page.items.length + (page.hasMore ? 1 : 0),
+          itemCount:
+              page.items.length +
+              (page.hasMore ? 1 : 0) +
+              (header == null ? 0 : 1),
           separatorBuilder: (context, i) => const SizedBox(height: 12),
-          itemBuilder: (context, i) {
+          itemBuilder: (context, index) {
+            final header = this.header;
+            if (header != null && index == 0) return header;
+            final i = header == null ? index : index - 1;
             if (i == page.items.length) {
               return _LoadMoreFooter(
                 // Her yeni sayfada yeni alt bilgi: görünür olunca bir kez yükler.

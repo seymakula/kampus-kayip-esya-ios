@@ -60,8 +60,9 @@ lib/
 │   ├── mock/                 # API hazır olana kadar örnek veri
 │   └── repositories/         # veri erişim arayüzleri ve uygulamaları
 ├── features/                 # her ekran kendi klasöründe
-│   ├── onboarding/  auth/  home/  search/  create_item/
-│   └── messages/  profile/  item_detail/  notifications/
+│   ├── onboarding/  auth/  home/  search/  create_item/  item_detail/
+│   ├── my_items/  claims/  messages/  notifications/  map/
+│   └── profile/
 └── shared/widgets/           # birden çok ekranda kullanılan bileşenler
 test/                         # lib/ ile aynı düzende testler
 ```
@@ -169,6 +170,11 @@ değişince kendiliğinden giriş veya ana sayfaya geçilir.
 | `/items/:id`     | İlan detayı (alt menünün üstünde)       |
 | `/items/:id/photos?i=N` | Tam ekran fotoğraf galerisi (N. fotoğraftan) |
 | `/notifications` | Bildirimler (alt menünün üstünde)       |
+| `/map`           | Harita (ana sayfadaki harita düğmesi)   |
+| `/profile/my-items` | İlanlarım                            |
+| `/claims/mine`   | Talepler, "Taleplerim" sekmesi          |
+| `/claims/incoming` | Talepler, "Gelen talepler" sekmesi    |
+| `/claims/:id/chat` | Sohbet (bildirimlerdeki bağlantıyla aynı) |
 | `/settings`      | Ayarlar (Profil'den, alt menünün üstünde) |
 
 Sekmeler `StatefulShellRoute.indexedStack` ile kurulur; her sekme kendi
@@ -177,6 +183,83 @@ gezinme geçmişini korur. Yollar elle yazılmaz, `AppRoutes` sabitleri kullanı
 ```dart
 context.push(AppRoutes.itemDetail(item.id));
 ```
+
+## Talepler ve bildirimler
+
+| İstek                                  | Ne için                                   |
+| -------------------------------------- | ----------------------------------------- |
+| `GET /api/items/mine`                  | İlanlarım (her durumda, ret sebebiyle)    |
+| `GET /api/claims/mine`                 | Taleplerim                                |
+| `GET /api/claims/incoming`             | Gelen talepler (soru, cevap, not)         |
+| `POST /api/claims/{id}/approve`        | Onayla (aynı ilana gelen diğer bekleyenler reddedilir) |
+| `POST /api/claims/{id}/reject`         | Reddet                                    |
+| `GET /api/notifications?page=N`        | Bildirimler, sayfa başına 50, en yeni önce |
+| `POST /api/notifications/{id}/read`    | Okundu                                    |
+| `POST /api/notifications/read-all`     | Tümünü okundu say                         |
+
+Başka bir cihazdan karar verilmiş talep `409` döner; uygulama sunucunun mesajını
+gösterip listeyi yeniler.
+
+Yeni bildirim iki yoldan gelir: SignalR `Notify` olayıyla anında ve uygulama
+açıkken 30 saniyede bir (ayrıca uygulama öne gelince) yapılan kontrolle. Aynı
+bildirim iki kez gösterilmez. Okunmamış bildirim için telefonda yerel bildirim
+(`flutter_local_notifications`) gösterilir; açık olan sohbetin mesajı için
+gösterilmez. Bildirime dokununca `linkUrl`'e göre ilgili ekran açılır.
+
+Bildirim izni: iOS izin penceresini bir kez gösterir. Bu yüzden ilk girişte
+pencere hemen açılmaz; ana sayfa listesinin başında kısa bir açıklama kartı çıkar
+("İzin ver" / "Şimdi değil"). "Şimdi değil" denirse Bildirimler ekranında yeniden
+açma satırı görünür. Cevap telefonda saklanır (`notification_prompt`).
+
+Rozetler: ana sayfadaki zil okunmamış bildirim sayısını, alt menüdeki Mesajlar
+sekmesi okunmamış mesajı olan sohbet sayısını gösterir (9'dan fazlası `9+`).
+
+## Harita ve izinler
+
+Harita `flutter_map` ile OpenStreetMap döşemelerini kullanır (API anahtarı
+gerekmez); istekler `userAgentPackageName` ile gider, haritada © OpenStreetMap
+atfı vardır. Yayındaki ilanlar (en fazla 200) binalarının üstünde, bina başına
+sayılı tek işaretle görünür: hepsi kayıpsa kırmızı, hepsi bulunansa yeşil, ikisi
+birdense koyu. İşarete dokununca o binanın ilanları alttan açılır.
+
+- Liste ucu ilanla birlikte koordinat göndermez; koordinat `GET /api/locations`'tan
+  bina numarasıyla eşleştirilir.
+- **Binaların koordinatı web'de görevli panelinden girilir** (Admin → Konumlar →
+  Enlem / Boylam). Koordinatı olmayan binalardaki ilanlar haritanın altındaki
+  "Konumu girilmemiş binalarda N ilan" listesinden açılır.
+- Harita kampüs sınırına kilitlidir (`CameraConstraint.containCenter`): sınır,
+  koordinatı girilmiş binaları ~1 km payla çevreleyen dikdörtgendir.
+
+İzin reddedildiğinde akış tıkanmaz:
+
+| İzin            | Reddedilirse                                                  |
+| --------------- | ------------------------------------------------------------- |
+| Kamera          | Alt sayfa: Galeriden seç / Ayarları aç / Fotoğrafsız devam et |
+| Fotoğraf arşivi | Alt sayfa: Kamerayla çek / Ayarları aç / Fotoğrafsız devam et |
+| Konum (ilan formu) | "Listeden seç" ile bina listesi; kalıcı retde "Ayarları aç" |
+| Konum (harita)  | Harita çalışmaya devam eder; "buradasın" noktası gösterilmez  |
+| Bildirim        | Uygulama içi Bildirimler ekranı ve rozetler çalışmaya devam eder |
+
+Simülatörde kamera yoktur; Kamera'ya basınca "Kamera kullanılamıyor" mesajındaki
+**Galeri** kısayolu çıkar.
+
+## Testler
+
+```bash
+flutter test                # bütün testler
+flutter test --coverage     # coverage/lcov.info
+```
+
+329 test: birim testleri (kurallar, eşleştirme, gruplama, API yanıtlarının
+okunması) ve uygulamayı sahte veriyle açıp ekranlarda dokunan widget testleri
+(giriş/kayıt, liste ve arama, ilan aç, talepler, sohbet, bildirimler, harita,
+izin akışları, çevrimdışı durum, küçük ekran taşması). Kapsam (üretilen model
+dosyaları hariç) %92. Test edilmeyen satırların çoğu telefonun eklentilerini
+saran ince katmanlardır (SignalR bağlantısı, kamera, konum, yerel bildirim).
+
+`test/app/theme_contrast_test.dart` uygulamanın yazı tiplerini yükleyip çizilen
+pikselleri ölçtüğü için sonucu işletim sistemine göre değişir: macOS'ta hepsi
+geçer, Windows'ta 6 durum yazı çiziminden dolayı geçmez.
 
 ## Çalışma düzeni
 
