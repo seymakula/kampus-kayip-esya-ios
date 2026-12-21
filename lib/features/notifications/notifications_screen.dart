@@ -8,6 +8,7 @@ import '../../shared/utils/date_format.dart';
 import '../../shared/widgets/async_value_view.dart';
 import '../../shared/widgets/skeleton.dart';
 import 'notification_links.dart';
+import 'notification_permission.dart';
 import 'notification_text.dart';
 import 'notifications_provider.dart';
 
@@ -19,6 +20,8 @@ class NotificationsScreen extends ConsumerWidget {
     final notifications = ref.watch(notificationsProvider);
     final notifier = ref.read(notificationsProvider.notifier);
     final unread = ref.watch(unreadNotificationCountProvider);
+    final phoneOff =
+        ref.watch(notificationPromptProvider) == NotificationPrompt.later;
 
     return Scaffold(
       appBar: AppBar(
@@ -43,9 +46,19 @@ class NotificationsScreen extends ConsumerWidget {
           onRefresh: notifier.refresh,
           child: ListView.separated(
             physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: list.length,
+            // Üstte (gerekirse) izin satırı, altta (varsa) eski sayfalar.
+            itemCount:
+                list.length + (phoneOff ? 1 : 0) + (notifier.hasMore ? 1 : 0),
             separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, i) {
+            itemBuilder: (context, index) {
+              if (phoneOff && index == 0) return const _PhoneNotificationsOff();
+              final i = index - (phoneOff ? 1 : 0);
+              if (i == list.length) {
+                return _LoadMore(
+                  key: ValueKey(list.length),
+                  load: notifier.loadMore,
+                );
+              }
               final n = list[i];
               return _NotificationTile(
                 notification: n,
@@ -107,4 +120,66 @@ class _NotificationTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Şimdi değil" denmişse: telefon bildirimlerini sonradan açma yolu.
+class _PhoneNotificationsOff extends ConsumerWidget {
+  const _PhoneNotificationsOff();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ListTile(
+      leading: const Icon(Icons.notifications_off_outlined),
+      title: const Text('Telefon bildirimleri kapalı'),
+      subtitle: const Text('Yeni bildirimler yalnızca burada görünür.'),
+      trailing: TextButton(
+        onPressed: ref.read(notificationPromptProvider.notifier).accept,
+        child: const Text('Aç'),
+      ),
+    );
+  }
+}
+
+/// Listenin sonu: görünür olunca bir sonraki (daha eski) sayfa istenir.
+class _LoadMore extends StatefulWidget {
+  const _LoadMore({super.key, required this.load});
+
+  /// Sonraki sayfayı ister; yüklenemezse `false`.
+  final Future<bool> Function() load;
+
+  @override
+  State<_LoadMore> createState() => _LoadMoreState();
+}
+
+class _LoadMoreState extends State<_LoadMore> {
+  var _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    if (_failed) setState(() => _failed = false);
+    final ok = await widget.load();
+    if (!ok && mounted) setState(() => _failed = true);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: Center(
+      child: _failed
+          ? TextButton.icon(
+              onPressed: _load,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Eski bildirimler yüklenemedi. Tekrar dene'),
+            )
+          : const SizedBox.square(
+              dimension: 24,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+    ),
+  );
 }

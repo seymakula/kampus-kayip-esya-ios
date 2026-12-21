@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../features/onboarding/onboarding_prefs.dart';
 import '../features/notifications/local_notifier.dart';
 import '../features/notifications/notification_links.dart';
+import '../features/notifications/notification_permission.dart';
 import '../features/notifications/notifications_provider.dart';
 import 'providers/auth_provider.dart';
 import '../shared/widgets/offline_banner.dart';
@@ -56,14 +57,20 @@ class _KampusKayipEsyaAppState extends ConsumerState<KampusKayipEsyaApp>
       final route = notificationRoute(link);
       if (route != null) _router.push(route);
     });
-    // İzin, giriş yapılınca istenir (giriş ekranında değil).
+    // İzin, giriş yapılınca istenir (giriş ekranında değil). İlk seferde
+    // iOS penceresi açılmaz; önce ana sayfadaki kart neden istendiğini
+    // anlatır, pencere kullanıcı "İzin ver" deyince açılır.
     local.init().then((_) {
       if (!mounted) return;
       ref.listenManual(authStateProvider.select((s) => s.isLoggedIn), (
         _,
         loggedIn,
       ) {
-        if (loggedIn) local.requestPermission();
+        if (loggedIn &&
+            ref.read(notificationPromptProvider) ==
+                NotificationPrompt.accepted) {
+          local.requestPermission();
+        }
       }, fireImmediately: true);
     });
     _poll = Timer.periodic(
