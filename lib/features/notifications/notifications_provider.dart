@@ -6,6 +6,7 @@ import '../../app/providers/auth_provider.dart';
 import '../../app/providers/chat_providers.dart';
 import '../../app/providers/core_providers.dart';
 import '../../data/models/models.dart';
+import 'background_check.dart';
 import 'local_notifier.dart';
 
 /// Uygulama açıkken bildirimler bu aralıkla kontrol edilir.
@@ -45,6 +46,7 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
         .getNotificationsPage(1);
     _hasMore = first.hasMore;
     _lastSeenId = _maxId(first.items);
+    await _markSeen(first.items);
     return first.items;
   }
 
@@ -92,9 +94,17 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
     if (_page == 1) _hasMore = page.hasMore;
     final previous = state.value ?? const <AppNotification>[];
     final last = _lastSeenId;
+    // Uygulama arka plandayken telefonda gösterilenler tekrar gösterilmez.
+    final shownInBackground = await _seenOnPhone();
+    if (!ref.mounted) return;
     final fresh = last == null
         ? const <AppNotification>[]
-        : first.where((n) => _isNew(n, previous)).toList();
+        : [
+            for (final n in first)
+              if (_isNew(n, previous) &&
+                  !(shownInBackground?.covers(n) ?? false))
+                n,
+          ];
     _lastSeenId = max(last ?? 0, _maxId(first));
     // İlk sayfa yenilenir; aşağı kaydırılıp yüklenmiş eski sayfalar kalır.
     final ids = {for (final n in first) n.id};
@@ -105,6 +115,7 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
           if (!ids.contains(n.id)) n,
     ];
     state = AsyncData(list);
+    await _markSeen(first);
     await _notify(fresh, list);
   }
 
@@ -122,6 +133,7 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
         if (n.id != notification.id) n,
     ];
     state = AsyncData(updated);
+    await _markSeen([notification]);
     if (isNew) await _notify([notification], updated);
   }
 
@@ -190,6 +202,21 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
     for (final n in fresh.take(_maxLocalPerPoll).toList().reversed) {
       await local.show(n, badge: unread);
     }
+  }
+
+  /// Arka plan görevinin en son gösterdiği; diğer isolate yazmış olabilir.
+  Future<SeenNotifications?> _seenOnPhone() async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs == null) return null;
+    try {
+      await prefs.reload();
+    } catch (_) {}
+    return SeenNotifications.read(prefs);
+  }
+
+  Future<void> _markSeen(List<AppNotification> list) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs != null) await SeenNotifications.markSeen(prefs, list);
   }
 
   static int _maxId(List<AppNotification> list) =>

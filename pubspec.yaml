@@ -52,6 +52,7 @@ dependencies:
   connectivity_plus: ^7.3.1
   flutter_map: 8.4.0
   latlong2: 0.10.1
+  workmanager: 0.10.11
 
 dev_dependencies:
   flutter_test:

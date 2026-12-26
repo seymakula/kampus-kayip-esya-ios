@@ -34,23 +34,24 @@ final sharedPreferencesProvider = Provider<SharedPreferences?>((ref) => null);
 /// Kullanılan API adresi. Varsayılan `--dart-define=API_BASE`; yalnızca debug
 /// derlemede Ayarlar'dan değiştirilebilir (gösterimde IP değişirse diye).
 class ApiBaseUrlNotifier extends Notifier<String> {
-  static const _key = 'api_base_override';
+  /// Telefonda saklanan adresin anahtarı (arka plan görevi de okur).
+  static const key = 'api_base_override';
 
   @override
   String build() {
     if (!kDebugMode) return apiBase;
-    return ref.watch(sharedPreferencesProvider)?.getString(_key) ?? apiBase;
+    return ref.watch(sharedPreferencesProvider)?.getString(key) ?? apiBase;
   }
 
   bool get isOverridden => state != apiBase;
 
   Future<void> set(String url) async {
-    await ref.read(sharedPreferencesProvider)?.setString(_key, url);
+    await ref.read(sharedPreferencesProvider)?.setString(key, url);
     state = url;
   }
 
   Future<void> reset() async {
-    await ref.read(sharedPreferencesProvider)?.remove(_key);
+    await ref.read(sharedPreferencesProvider)?.remove(key);
     state = apiBase;
   }
 }
