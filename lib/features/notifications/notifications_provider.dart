@@ -6,6 +6,7 @@ import '../../app/providers/auth_provider.dart';
 import '../../app/providers/chat_providers.dart';
 import '../../app/providers/core_providers.dart';
 import '../../data/models/models.dart';
+import 'background_check.dart';
 import 'local_notifier.dart';
 
 /// Uygulama açıkken bildirimler bu aralıkla kontrol edilir.
@@ -24,35 +25,97 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
   /// İlk yüklemede eskiler için bildirim gösterilmesin diye tutulur.
   int? _lastSeenId;
 
+  /// Sayfalama: yüklenen son sayfa ve sunucuda daha eski bildirim var mı.
+  int _page = 1;
+  bool _hasMore = false;
+  bool _loadingMore = false;
+
+  /// Listenin sonunda daha eski bildirim var mı (ekran altta yükleniyor
+  /// satırı gösterir).
+  bool get hasMore => _hasMore;
+
   @override
   Future<List<AppNotification>> build() async {
     final userId = ref.watch(authStateProvider.select((s) => s.user?.id));
     _lastSeenId = null;
+    _page = 1;
+    _hasMore = false;
     if (userId == null) return const [];
-    final list = await ref
+    final first = await ref
         .read(notificationRepositoryProvider)
-        .getNotifications();
-    _lastSeenId = _maxId(list);
-    return list;
+        .getNotificationsPage(1);
+    _hasMore = first.hasMore;
+    _lastSeenId = _maxId(first.items);
+    await _markSeen(first.items);
+    return first.items;
+  }
+
+  /// Sonraki (daha eski) sayfayı listenin sonuna ekler. Yüklenemezse
+  /// `false` döner; liste olduğu gibi kalır.
+  Future<bool> loadMore() async {
+    final list = state.value;
+    if (!_hasMore || _loadingMore || list == null) return true;
+    _loadingMore = true;
+    try {
+      final next = await ref
+          .read(notificationRepositoryProvider)
+          .getNotificationsPage(_page + 1);
+      if (!ref.mounted) return true;
+      final known = {for (final n in list) n.id};
+      _page = next.page;
+      _hasMore = next.hasMore && next.items.isNotEmpty;
+      state = AsyncData([
+        ...list,
+        for (final n in next.items)
+          if (!known.contains(n.id)) n,
+      ]);
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      _loadingMore = false;
+    }
   }
 
   /// Sunucuya sorar; yeni okunmamış bildirim varsa liste güncellenir ve
   /// yerel bildirim gösterilir. Ağ hatası sessizce geçilir.
   Future<void> poll() async {
     if (!ref.read(authStateProvider).isLoggedIn) return;
-    final List<AppNotification> list;
+    final PagedResult<AppNotification> page;
     try {
-      list = await ref.read(notificationRepositoryProvider).getNotifications();
+      page = await ref
+          .read(notificationRepositoryProvider)
+          .getNotificationsPage(1);
     } catch (_) {
       return;
     }
     if (!ref.mounted) return;
+    final first = page.items;
+    if (_page == 1) _hasMore = page.hasMore;
+    final previous = state.value ?? const <AppNotification>[];
     final last = _lastSeenId;
+    // Uygulama arka plandayken telefonda gösterilenler tekrar gösterilmez.
+    final shownInBackground = await _seenOnPhone();
+    if (!ref.mounted) return;
     final fresh = last == null
         ? const <AppNotification>[]
-        : list.where((n) => _isNew(n, state.value ?? const [])).toList();
-    _lastSeenId = max(last ?? 0, _maxId(list));
+        : [
+            for (final n in first)
+              if (_isNew(n, previous) &&
+                  !(shownInBackground?.covers(n) ?? false))
+                n,
+          ];
+    _lastSeenId = max(last ?? 0, _maxId(first));
+    // İlk sayfa yenilenir; aşağı kaydırılıp yüklenmiş eski sayfalar kalır.
+    final ids = {for (final n in first) n.id};
+    final list = [
+      ...first,
+      if (_page > 1)
+        for (final n in previous)
+          if (!ids.contains(n.id)) n,
+    ];
     state = AsyncData(list);
+    await _markSeen(first);
     await _notify(fresh, list);
   }
 
@@ -70,6 +133,7 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
         if (n.id != notification.id) n,
     ];
     state = AsyncData(updated);
+    await _markSeen([notification]);
     if (isNew) await _notify([notification], updated);
   }
 
@@ -126,7 +190,10 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
     // Ekranda açık olan sohbetin mesajı için telefonda ayrıca bildirim yok.
     final open = ref.read(chatServiceProvider).activeClaimId;
     if (open != null) {
-      fresh = [for (final n in fresh) if (n.linkUrl != '/claims/$open/chat') n];
+      fresh = [
+        for (final n in fresh)
+          if (n.linkUrl != '/claims/$open/chat') n,
+      ];
     }
     if (fresh.isEmpty) return;
     final unread = all.where((n) => !n.isRead).length;
@@ -135,6 +202,21 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
     for (final n in fresh.take(_maxLocalPerPoll).toList().reversed) {
       await local.show(n, badge: unread);
     }
+  }
+
+  /// Arka plan görevinin en son gösterdiği; diğer isolate yazmış olabilir.
+  Future<SeenNotifications?> _seenOnPhone() async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs == null) return null;
+    try {
+      await prefs.reload();
+    } catch (_) {}
+    return SeenNotifications.read(prefs);
+  }
+
+  Future<void> _markSeen(List<AppNotification> list) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs != null) await SeenNotifications.markSeen(prefs, list);
   }
 
   static int _maxId(List<AppNotification> list) =>

@@ -16,6 +16,7 @@ import 'package:kampus_kayip_esya/data/repositories/mock_notification_repository
 import 'package:kampus_kayip_esya/features/create_item/device_services.dart';
 import 'package:kampus_kayip_esya/features/map/map_providers.dart';
 import 'package:kampus_kayip_esya/features/onboarding/onboarding_prefs.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_chat_service.dart';
@@ -167,6 +168,44 @@ void main() {
       expect(g.pins, isEmpty);
       expect(g.unplaced, hasLength(1));
     });
+  });
+
+  group('kampüs sınırı', () {
+    test('binaları payla çevreler; koordinatsız binalar sayılmaz', () {
+      final b = campusBounds(const [
+        Location(id: 1, building: 'A', latitude: 39.78, longitude: 32.80),
+        Location(id: 2, building: 'B', latitude: 39.79, longitude: 32.81),
+        Location(id: 3, building: 'C'),
+      ]);
+      expect(b.south, closeTo(39.78 - campusMargin, 1e-9));
+      expect(b.north, closeTo(39.79 + campusMargin, 1e-9));
+      expect(b.west, closeTo(32.80 - campusMargin, 1e-9));
+      expect(b.east, closeTo(32.81 + campusMargin, 1e-9));
+    });
+
+    test('hiçbir binada koordinat yoksa kampüsün ortası', () {
+      final b = campusBounds(const [Location(id: 1, building: 'A')]);
+      expect(
+        b.contains(LatLng(campusCenter.latitude, campusCenter.longitude)),
+        isTrue,
+      );
+      expect(b.north - b.south, closeTo(2 * campusMargin, 1e-9));
+    });
+  });
+
+  testWidgets('kampüsün dışındaysan nokta gösterilmez, harita kampüste kalır', (
+    tester,
+  ) async {
+    // Ankara Kızılay: örnek kampüsün ~5 km dışında.
+    await _pumpMap(
+      tester,
+      location: _FakeLocation(const LocationFound(39.9208, 32.8541)),
+    );
+
+    await tester.tap(find.byTooltip('Konumum'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Kampüsün dışındasın'), findsOneWidget);
+    expect(find.bySemanticsLabel('Buradasın'), findsNothing);
   });
 
   testWidgets('ana sayfadaki Harita düğmesi haritayı açar', (tester) async {

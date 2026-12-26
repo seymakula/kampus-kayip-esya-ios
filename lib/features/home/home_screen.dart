@@ -9,6 +9,7 @@ import '../../shared/widgets/tag_badge.dart';
 import '../search/active_filter_chips.dart';
 import '../search/filter_sheet.dart';
 import '../search/search_providers.dart';
+import '../notifications/notification_permission.dart';
 import '../notifications/notifications_provider.dart';
 import 'item_list_provider.dart';
 
@@ -123,7 +124,12 @@ class _ItemListTabState extends ConsumerState<_ItemListTab>
     final provider = itemListProvider(widget.type);
     final lost = widget.type == ItemType.lost;
 
+    // İzin penceresinden önce kısa açıklama; listeyle birlikte kayar.
+    final askNotifications =
+        ref.watch(notificationPromptProvider) == NotificationPrompt.unasked;
+
     return PagedItemListView(
+      header: askNotifications ? const NotificationPermissionCard() : null,
       value: ref.watch(provider),
       onRefresh: () => ref.read(provider.notifier).refresh(),
       onLoadMore: () => ref.read(provider.notifier).loadMore(),
