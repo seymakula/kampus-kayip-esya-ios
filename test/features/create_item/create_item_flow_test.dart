@@ -11,6 +11,7 @@ import 'package:kampus_kayip_esya/data/repositories/mock_claim_repository.dart';
 import 'package:kampus_kayip_esya/data/repositories/mock_item_repository.dart';
 import 'package:kampus_kayip_esya/features/create_item/device_services.dart';
 import 'package:kampus_kayip_esya/features/onboarding/onboarding_prefs.dart';
+import 'package:kampus_kayip_esya/shared/utils/date_format.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_auth_repository.dart';
@@ -74,6 +75,17 @@ class _RecordingRepo extends MockItemRepository {
       throw const NetworkException('Sunucuya bağlanılamadı.');
     }
     return super.uploadPhotos(itemId, filePaths, onProgress: onProgress);
+  }
+}
+
+/// Kategoriler ilk istekte yüklenemez.
+class _CategoriesFailOnce extends _RecordingRepo {
+  var failures = 1;
+
+  @override
+  Future<List<Category>> getCategories() async {
+    if (failures-- > 0) throw const NetworkException('Sunucuya bağlanılamadı.');
+    return super.getCategories();
   }
 }
 
@@ -357,6 +369,49 @@ void main() {
     expect(find.text('0/5 fotoğraf'), findsOneWidget);
     await _tapButton(tester, 'İleri');
     expect(find.text('Adım 3/4 · Bilgiler'), findsOneWidget);
+  });
+
+  testWidgets('olay tarihi takvimden seçilir', (tester) async {
+    await _pumpCreate(
+      tester,
+      repo: _RecordingRepo(),
+      location: _FakeLocation(const LocationDenied()),
+    );
+    await _tapVisible(tester, find.text('Bir eşya buldum'));
+    await _tapButton(tester, 'İleri');
+    await _tapButton(tester, 'İleri');
+
+    await _tapVisible(tester, find.text('Bulunma tarihi'));
+    final dialog = find.byType(DatePickerDialog);
+    expect(dialog, findsOneWidget);
+    // Ayın ilk günü her zaman seçilebilir (en fazla bir yıl geriye).
+    await tester.tap(find.descendant(of: dialog, matching: find.text('1')));
+    await tester.pump();
+    final ok = MaterialLocalizations.of(tester.element(dialog)).okButtonLabel;
+    await tester.tap(find.descendant(of: dialog, matching: find.text(ok)));
+    await tester.pumpAndSettle();
+
+    final now = DateTime.now();
+    expect(
+      find.text(formatDate(DateTime(now.year, now.month))),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('kategoriler yüklenemezse "Tekrar dene"', (tester) async {
+    await _pumpCreate(
+      tester,
+      repo: _CategoriesFailOnce(),
+      location: _FakeLocation(const LocationDenied()),
+    );
+    await _tapVisible(tester, find.text('Bir eşya buldum'));
+    await _tapButton(tester, 'İleri');
+    await _tapButton(tester, 'İleri');
+
+    expect(find.text('Kategoriler yüklenemedi.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Tekrar dene'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ChoiceChip, 'Cüzdan'), findsOneWidget);
   });
 
   testWidgets('kalıcı retde Ayarları aç önerilir', (tester) async {

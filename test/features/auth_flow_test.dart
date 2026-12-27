@@ -6,7 +6,9 @@ import 'package:kampus_kayip_esya/app/app.dart';
 import 'package:kampus_kayip_esya/app/providers/auth_provider.dart';
 import 'package:kampus_kayip_esya/app/providers/core_providers.dart';
 import 'package:kampus_kayip_esya/data/api/app_exception.dart';
+import 'package:kampus_kayip_esya/data/repositories/mock_claim_repository.dart';
 import 'package:kampus_kayip_esya/data/repositories/mock_item_repository.dart';
+import 'package:kampus_kayip_esya/data/repositories/mock_message_repository.dart';
 import 'package:kampus_kayip_esya/features/onboarding/onboarding_prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,6 +32,13 @@ Future<ProviderContainer> _pumpApp(
       authRepositoryProvider.overrideWithValue(repo),
       itemRepositoryProvider.overrideWithValue(
         MockItemRepository(latency: Duration.zero),
+      ),
+      // Mesajlar sekmesinin rozeti girişte sohbetleri yükler.
+      claimRepositoryProvider.overrideWithValue(
+        MockClaimRepository(latency: Duration.zero),
+      ),
+      messageRepositoryProvider.overrideWithValue(
+        MockMessageRepository(latency: Duration.zero),
       ),
     ],
   );
@@ -99,6 +108,12 @@ void main() {
             authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
             itemRepositoryProvider.overrideWithValue(
               MockItemRepository(latency: Duration.zero),
+            ),
+            claimRepositoryProvider.overrideWithValue(
+              MockClaimRepository(latency: Duration.zero),
+            ),
+            messageRepositoryProvider.overrideWithValue(
+              MockMessageRepository(latency: Duration.zero),
             ),
           ],
           child: KampusKayipEsyaApp(onboardingPrefs: prefs),

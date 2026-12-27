@@ -72,7 +72,10 @@ void main() {
 
       final list = await _repo(adapter).getNotifications();
 
-      expect(adapter.requests.single.queryParameters, {'pageSize': 50});
+      expect(adapter.requests.single.queryParameters, {
+        'page': 1,
+        'pageSize': 50,
+      });
       expect(list.map((n) => n.type), [
         NotificationType.claimReceived,
         NotificationType.messageReceived,

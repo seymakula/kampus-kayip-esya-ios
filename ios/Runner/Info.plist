@@ -81,5 +81,13 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<key>BGTaskSchedulerPermittedIdentifiers</key>
+		<array>
+			<string>tr.edu.ankara.kampusKayipEsya.bildirimKontrol</string>
+		</array>
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>fetch</string>
+		</array>
 	</dict>
 </plist>

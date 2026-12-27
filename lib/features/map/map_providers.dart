@@ -1,4 +1,6 @@
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../app/providers/core_providers.dart';
 import '../../data/models/models.dart';
@@ -11,6 +13,26 @@ const _pageSize = 50;
 
 /// Kampüsün ortası: hiçbir binanın koordinatı yoksa harita buradan açılır.
 const campusCenter = (latitude: 39.7790, longitude: 32.8055);
+
+/// Harita kampüs sınırının bu kadar dışına (derece, ~1 km) kaydırılabilir.
+const campusMargin = 0.01;
+
+/// Haritanın kaydırılabileceği alan: koordinatı girilmiş bütün binaları
+/// (yoksa kampüsün ortasını) [campusMargin] payla çevreleyen dikdörtgen.
+LatLngBounds campusBounds(Iterable<Location> buildings) {
+  final points = [
+    for (final l in buildings)
+      if (l.hasCoordinates) LatLng(l.latitude!, l.longitude!),
+  ];
+  if (points.isEmpty) {
+    points.add(LatLng(campusCenter.latitude, campusCenter.longitude));
+  }
+  final b = LatLngBounds.fromPoints(points);
+  return LatLngBounds(
+    LatLng(b.south - campusMargin, b.west - campusMargin),
+    LatLng(b.north + campusMargin, b.east + campusMargin),
+  );
+}
 
 /// Haritadaki ilanlar: yayındaki tüm ilanlar (Kayıp ve Bulunan birlikte),
 /// en fazla [mapItemLimit].
@@ -51,10 +73,17 @@ class BuildingPin {
 /// İlanların binalara dağılımı. Koordinatı girilmemiş binalardaki ilanlar
 /// haritaya konamaz; [unplaced] listesinde ayrıca gösterilir.
 class MapGroups {
-  const MapGroups({required this.pins, required this.unplaced});
+  const MapGroups({
+    required this.pins,
+    required this.unplaced,
+    this.buildings = const [],
+  });
 
   final List<BuildingPin> pins;
   final List<Item> unplaced;
+
+  /// Bütün binalar (filtreden bağımsız); kampüs sınırı bunlardan çıkar.
+  final List<Location> buildings;
 
   bool get isEmpty => pins.isEmpty && unplaced.isEmpty;
 }
@@ -83,7 +112,7 @@ MapGroups groupByBuilding(
     for (final e in grouped.entries)
       BuildingPin(byId[e.key] ?? e.value.first.location, e.value),
   ]..sort((a, b) => b.items.length.compareTo(a.items.length));
-  return MapGroups(pins: pins, unplaced: unplaced);
+  return MapGroups(pins: pins, unplaced: unplaced, buildings: locations);
 }
 
 /// Haritanın verisi: ilanlar ve binalar birlikte yüklenir.

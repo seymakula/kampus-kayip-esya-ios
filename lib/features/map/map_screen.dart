@@ -123,6 +123,12 @@ class _MapBodyState extends ConsumerState<_MapBody> {
     switch (result) {
       case LocationFound(:final latitude, :final longitude):
         final me = LatLng(latitude, longitude);
+        // Harita kampüse kilitli: dışarıdaysan nokta gösterilmez.
+        if (!campusBounds(widget.groups.buildings).contains(me)) {
+          setState(() => _me = null);
+          _message('Kampüsün dışındasın; harita kampüste kalır.');
+          return;
+        }
         setState(() => _me = me);
         _controller.move(me, 17);
       case LocationDenied():
@@ -186,7 +192,11 @@ class _MapBodyState extends ConsumerState<_MapBody> {
                     padding: const EdgeInsets.fromLTRB(56, 56, 56, 120),
                     maxZoom: 17,
                   ),
-            minZoom: 12,
+            // Kampüs sınırına kilitli: ortası kampüsün dışına kaydırılamaz.
+            cameraConstraint: CameraConstraint.containCenter(
+              bounds: campusBounds(g.buildings),
+            ),
+            minZoom: 14,
             maxZoom: 19,
             interactionOptions: const InteractionOptions(
               flags: InteractiveFlag.all & ~InteractiveFlag.rotate,

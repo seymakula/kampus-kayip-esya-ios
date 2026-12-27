@@ -7,10 +7,14 @@ import 'notification_repository.dart';
 class MockNotificationRepository implements NotificationRepository {
   MockNotificationRepository({
     this.latency = const Duration(milliseconds: 300),
+    this.pageSize = NotificationRepository.pageSize,
     List<AppNotification>? notifications,
   }) : _items = [...(notifications ?? mockNotifications)];
 
   final Duration latency;
+
+  /// Testlerde sayfalamayı az bildirimle denemek için küçültülür.
+  final int pageSize;
   final List<AppNotification> _items;
 
   /// Testler ve demo için: sunucuda yeni bildirim oluşmuş gibi.
@@ -22,9 +26,20 @@ class MockNotificationRepository implements NotificationRepository {
     ..add(notification);
 
   @override
-  Future<List<AppNotification>> getNotifications() async {
+  Future<List<AppNotification>> getNotifications() async =>
+      (await getNotificationsPage(1)).items;
+
+  @override
+  Future<PagedResult<AppNotification>> getNotificationsPage(int page) async {
     await Future<void>.delayed(latency);
-    return [..._items]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final sorted = [..._items]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return PagedResult(
+      items: sorted.skip((page - 1) * pageSize).take(pageSize).toList(),
+      page: page,
+      pageSize: pageSize,
+      totalCount: sorted.length,
+    );
   }
 
   @override

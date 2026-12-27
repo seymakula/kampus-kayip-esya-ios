@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kampus_kayip_esya/app/providers/chat_providers.dart';
 import 'package:kampus_kayip_esya/app/providers/core_providers.dart';
 import 'package:kampus_kayip_esya/app/router/app_router.dart';
 import 'package:kampus_kayip_esya/app/router/app_routes.dart';
 import 'package:kampus_kayip_esya/app/theme/app_theme.dart';
+import 'package:kampus_kayip_esya/data/api/app_exception.dart';
 import 'package:kampus_kayip_esya/data/mock/mock_data.dart';
 import 'package:kampus_kayip_esya/data/models/models.dart';
 import 'package:kampus_kayip_esya/data/repositories/mock_claim_repository.dart';
 import 'package:kampus_kayip_esya/data/repositories/mock_item_repository.dart';
+import 'package:kampus_kayip_esya/data/repositories/mock_message_repository.dart';
 import 'package:kampus_kayip_esya/features/claims/claims_screen.dart';
 import 'package:kampus_kayip_esya/features/my_items/my_items_screen.dart';
 import 'package:kampus_kayip_esya/features/onboarding/onboarding_prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/fake_chat_service.dart';
 
 /// Mock kullanıcının ilanlarına iki talep: aynı ilana (4) iki bekleyen.
 List<Claim> _claims() => [
@@ -56,7 +61,31 @@ List<Claim> _claims() => [
   ),
 ];
 
-Future<void> _pumpAt(WidgetTester tester, String location) async {
+/// İlanlarım'ı verilen listeyle döndürür (ret sebebi, boş liste).
+class _MyItemsRepo extends MockItemRepository {
+  _MyItemsRepo(this.mine) : super(latency: Duration.zero);
+
+  final List<Item> mine;
+
+  @override
+  Future<List<Item>> getMyItems() async => mine;
+}
+
+/// Onay isteğinde sunucu "başka yerden karar verildi" (409) der.
+class _ConflictClaims extends MockClaimRepository {
+  _ConflictClaims() : super(latency: Duration.zero, claims: _claims());
+
+  @override
+  Future<Claim> approveClaim(int claimId) async =>
+      throw const ServerException(409, 'Bu talep için zaten karar verilmiş.');
+}
+
+Future<void> _pumpAt(
+  WidgetTester tester,
+  String location, {
+  MockItemRepository? items,
+  MockClaimRepository? claims,
+}) async {
   tester.view.physicalSize = const Size(1170, 2532); // iPhone boyutu
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -73,10 +102,15 @@ Future<void> _pumpAt(WidgetTester tester, String location) async {
     ProviderScope(
       overrides: [
         itemRepositoryProvider.overrideWithValue(
-          MockItemRepository(latency: Duration.zero),
+          items ?? MockItemRepository(latency: Duration.zero),
         ),
         claimRepositoryProvider.overrideWithValue(
-          MockClaimRepository(latency: Duration.zero, claims: _claims()),
+          claims ??
+              MockClaimRepository(latency: Duration.zero, claims: _claims()),
+        ),
+        chatServiceProvider.overrideWithValue(FakeChatService()),
+        messageRepositoryProvider.overrideWithValue(
+          MockMessageRepository(latency: Duration.zero),
         ),
       ],
       retry: (_, _) => null,
@@ -180,6 +214,31 @@ void main() {
 
       expect(find.widgetWithText(AppBar, 'İlan Detayı'), findsOneWidget);
     });
+
+    testWidgets('reddedilen ilanda görevlinin ret sebebi görünür', (
+      tester,
+    ) async {
+      final rejected = own.first.copyWith(
+        status: ItemStatus.rejected,
+        rejectionReason: 'Fotoğrafta kişisel bilgi görünüyor.',
+      );
+      await _pumpAt(tester, AppRoutes.myItems, items: _MyItemsRepo([rejected]));
+
+      expect(
+        find.text('Ret sebebi: Fotoğrafta kişisel bilgi görünüyor.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('hiç ilan yoksa "İlk ilanını aç" Yeni İlan\'ı açar', (
+      tester,
+    ) async {
+      await _pumpAt(tester, AppRoutes.myItems, items: _MyItemsRepo(const []));
+
+      await tester.tap(find.text('İlk ilanını aç'));
+      await tester.pumpAndSettle();
+      expect(find.text('Adım 1/4 · Tür'), findsOneWidget);
+    });
   });
 
   group('Talepler', () {
@@ -188,6 +247,48 @@ void main() {
 
       expect(find.text('AirPods kutusu'), findsOneWidget);
       expect(find.text('Cevabın: Ay çıkartması'), findsOneWidget);
+    });
+
+    testWidgets('talebe dokununca ilanın detayı açılır', (tester) async {
+      await _pumpAt(tester, AppRoutes.myClaims);
+
+      await tester.tap(find.text('AirPods kutusu'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'İlan Detayı'), findsOneWidget);
+    });
+
+    testWidgets('onaylanan talepte "Mesajlaş" sohbeti açar', (tester) async {
+      final approved = _claims()[2].copyWith(status: ClaimStatus.approved);
+      await _pumpAt(
+        tester,
+        AppRoutes.myClaims,
+        claims: MockClaimRepository(latency: Duration.zero, claims: [approved]),
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Mesajlaş'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+    });
+
+    testWidgets('başka yerden karar verilmişse sunucunun mesajı görünür', (
+      tester,
+    ) async {
+      await _pumpAt(
+        tester,
+        AppRoutes.incomingClaims,
+        claims: _ConflictClaims(),
+      );
+
+      await _decide(tester, 'Elif Y.', 'Onayla');
+      expect(find.text('Bu talep için zaten karar verilmiş.'), findsOneWidget);
+      // Karar verilmedi: düğmeler duruyor.
+      expect(
+        find.descendant(
+          of: _incomingCard('Elif Y.'),
+          matching: find.widgetWithText(FilledButton, 'Onayla'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Gelen talepler: soru, cevap, not ve rozet', (tester) async {

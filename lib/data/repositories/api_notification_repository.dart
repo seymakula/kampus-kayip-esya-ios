@@ -16,16 +16,21 @@ class ApiNotificationRepository implements NotificationRepository {
   final ApiClient _client;
 
   @override
-  Future<List<AppNotification>> getNotifications() => _client.get(
-    '/api/notifications',
-    query: {'pageSize': 50},
-    parse: (data) => _parse(
-      () => [
-        for (final json in (data! as Map<String, dynamic>)['items'] as List)
-          AppNotification.fromJson(json as Map<String, dynamic>),
-      ],
-    ),
-  );
+  Future<List<AppNotification>> getNotifications() async =>
+      (await getNotificationsPage(1)).items;
+
+  @override
+  Future<PagedResult<AppNotification>> getNotificationsPage(int page) =>
+      _client.get(
+        '/api/notifications',
+        query: {'page': page, 'pageSize': NotificationRepository.pageSize},
+        parse: (data) => _parse(
+          () => PagedResult.fromJson(
+            data! as Map<String, dynamic>,
+            (json) => AppNotification.fromJson(json! as Map<String, dynamic>),
+          ),
+        ),
+      );
 
   @override
   Future<AppNotification> markRead(int id) => _client.post(
